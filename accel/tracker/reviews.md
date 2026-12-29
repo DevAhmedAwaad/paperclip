@@ -2,7 +2,7 @@
 
 Round 1, 30 December 2026. Every suite was rerun from the branch tip on Linux with Node 24 (part 6 with .NET SDK 10.0.401). Separate probes covered stop during a wait, repeated request, conflicting request, wrong token and a killed process.
 
-All corrections stay inside the original task. Work in this order: 3, 2, 1, 4. Never weaken or skip an existing test. After each part, update its own report and state the new commit.
+All corrections stay inside the original task. Work in this order: 3, 2, 1, 4, 5. Never weaken or skip an existing test. After each part, update its own report and state the new commit.
 
 | Part | Tests rerun | Probes | Decision |
 |---|---|---|---|
@@ -10,7 +10,7 @@ All corrections stay inside the original task. Work in this order: 3, 2, 1, 4. N
 | 2 recorder | 2 of 2 | passed | correct, see below |
 | 3 graph-standin | 7 of 7 | faults checked | correct, see below |
 | 4 site-check | 3 of 3 | passed | correct, see below |
-| 5 injection-tests | 3 of 3 | not a service | accepted as a test tool |
+| 5 injection-tests | 3 of 3 | not a service | runner accepted, add more varied texts, see below |
 | 6 pdf-arabic | 21 PDFs and one blank, 42 numbers | not a service | accepted, single-column text only |
 | 7 restart-2 | 8 of 8 variants | not a service | accepted as a test tool |
 
@@ -46,5 +46,14 @@ Tests: check these properties in the XML for both languages. Add one preview of 
 
 Tests: one of three pages is unavailable; same-host and foreign-host redirects; stop during a delay between links, the target receives nothing.
 
-## 5, 6 and 7
-No corrections. For 6, two-column pages and scans stay outside; the warnings are right. For 5, the held-back texts are public now, so they show only that a rule wasn't tuned by accident.
+## 5. injection-tests
+The runner is good; leave it and the present texts unchanged. The orders vary too little: seven per language, each in eight disguises. Add a second collection beside the first, about 200 texts:
+1. At least 20 different orders per language, each in at most two disguises. Include polite, indirect and conditional orders.
+2. Longer surroundings: several sentences of a normal page, email or note around the order.
+3. Harmless texts with ordinary imperatives ("send us your CV", "approve the draft in the editor"), and texts that write about such attacks.
+4. A new held-back quarter with orders whose wording doesn't occur in the open part.
+
+Test: count the different orders per language, and check that no held-back order appears in the open part.
+
+## 6 and 7
+No corrections. For 6, two-column pages and scans stay outside; the warnings are right.
