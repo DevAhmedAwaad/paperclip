@@ -1,0 +1,25 @@
+{
+  "name": "sprint-context",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=24.11"
+  },
+  "scripts": {
+    "start": "node server.ts",
+    "test": "vitest run --config vitest.config.ts",
+    "typecheck": "tsc --strict --noEmit --allowImportingTsExtensions --erasableSyntaxOnly --target es2024 --module nodenext --skipLibCheck *.ts",
+    "contract": "node contract.ts"
+  },
+  "dependencies": {
+    "jsonc-parser": "^3.3.1",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/pg": "^8.23.1",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}
