@@ -1,0 +1,46 @@
+{
+  "openapi":"3.1.0",
+  "info":{"title":"Control Center connectors","version":"1.0.0"},
+  "servers":[{"url":"http://127.0.0.1:4314"}],
+  "paths":{
+    "/health":{"get":{"operationId":"health","responses":{
+      "200":{"description":"Listening","content":{"application/json":{
+        "schema":{"type":"object","properties":{"ok":{"type":"boolean"}}},"example":{"ok":true}
+      }}}
+    }}},
+    "/run":{"post":{
+      "operationId":"run",
+      "description":"Use the connector, action and risk mapping in actions.json. Only the trusted application may call. A write or destructive action requires approval.",
+      "requestBody":{"required":true,"content":{"application/json":{
+        "schema":{"type":"object","additionalProperties":false,
+          "required":["control","taskId","employeeKey","requestId","connector","action","args","secret"],
+          "properties":{
+            "control":{"const":"RUNNING"},
+            "taskId":{"$ref":"#/components/schemas/Id"},
+            "employeeKey":{"$ref":"#/components/schemas/Id"},
+            "requestId":{"$ref":"#/components/schemas/Id"},
+            "connector":{"enum":["dataforseo","buttondown","folk","eventbrite","prospeo","capsule-crm","emailoctopus","kit"]},
+            "action":{"$ref":"#/components/schemas/Id"},
+            "args":{"type":"object","additionalProperties":true},
+            "secret":{"type":"string","writeOnly":true,"minLength":1,"maxLength":4096,"pattern":"^[!-~]+$"},
+            "approval":{"type":"object","required":["approved","hash"],"properties":{
+              "approved":{"const":true},"hash":{"type":"string","description":"Lowercase SHA-256 in hex of the canonical JSON envelope defined in README.md"}
+            }}
+          }
+        },
+        "example":{"control":"RUNNING","taskId":"t","employeeKey":"e","requestId":"r","connector":"kit","action":"kit_get_account","args":{},"secret":"dummy-api-key"}
+      }}},
+      "responses":{
+        "200":{"description":"Paperclip result","content":{"application/json":{
+          "schema":{"type":"object","required":["result"],"properties":{"result":{}}},
+          "example":{"result":{"user":{"id":4},"account":{"id":4,"name":"Example"}}}
+        }}},
+        "default":{"description":"Stopped, invalid input, refusal, timeout, size or upstream error","content":{"application/json":{
+          "schema":{"type":"object","required":["error"],"properties":{"error":{"type":"string"}}},
+          "example":{"error":"APPROVAL_REQUIRED"}
+        }}}
+      }
+    }}
+  },
+  "components":{"schemas":{"Id":{"type":"string","minLength":1,"maxLength":200}}}
+}

@@ -1,0 +1,80 @@
+{
+  "dataforseo": {
+    "dataforseo_get_account_info": "read",
+    "dataforseo_google_serp_live": "read",
+    "dataforseo_google_ads_search_volume": "read",
+    "dataforseo_domain_technologies": "read"
+  },
+  "buttondown": {
+    "buttondown_list_newsletters": "read",
+    "buttondown_list_subscribers": "read",
+    "buttondown_get_subscriber": "read",
+    "buttondown_list_emails": "read",
+    "buttondown_get_email": "read",
+    "buttondown_list_tags": "read",
+    "buttondown_create_subscriber": "write",
+    "buttondown_create_draft_email": "write"
+  },
+  "folk": {
+    "folk_get_current_user": "read",
+    "folk_list_groups": "read",
+    "folk_list_people": "read",
+    "folk_get_person": "read",
+    "folk_list_companies": "read",
+    "folk_get_company": "read",
+    "folk_list_notes": "read",
+    "folk_create_person": "write",
+    "folk_create_note": "write"
+  },
+  "eventbrite": {
+    "eventbrite_get_current_user": "read",
+    "eventbrite_list_organizations": "read",
+    "eventbrite_list_events": "read",
+    "eventbrite_get_event": "read",
+    "eventbrite_list_event_orders": "read",
+    "eventbrite_list_event_attendees": "read",
+    "eventbrite_list_venues": "read",
+    "eventbrite_create_event": "write",
+    "eventbrite_publish_event": "write"
+  },
+  "prospeo": {
+    "prospeo_get_account": "read",
+    "prospeo_enrich_person": "read",
+    "prospeo_enrich_company": "read",
+    "prospeo_search_person": "read",
+    "prospeo_search_company": "read"
+  },
+  "capsule-crm": {
+    "capsule_crm_get_current_user": "read",
+    "capsule_crm_list_parties": "read",
+    "capsule_crm_search_parties": "read",
+    "capsule_crm_get_party": "read",
+    "capsule_crm_list_opportunities": "read",
+    "capsule_crm_list_tasks": "read",
+    "capsule_crm_list_projects": "read",
+    "capsule_crm_create_party": "write",
+    "capsule_crm_create_task": "write"
+  },
+  "emailoctopus": {
+    "emailoctopus_list_lists": "read",
+    "emailoctopus_get_list": "read",
+    "emailoctopus_list_contacts": "read",
+    "emailoctopus_get_contact": "read",
+    "emailoctopus_list_tags": "read",
+    "emailoctopus_list_campaigns": "read",
+    "emailoctopus_create_contact": "write",
+    "emailoctopus_update_contact": "write"
+  },
+  "kit": {
+    "kit_get_account": "read",
+    "kit_list_subscribers": "read",
+    "kit_get_subscriber": "read",
+    "kit_list_tags": "read",
+    "kit_list_forms": "read",
+    "kit_list_sequences": "read",
+    "kit_list_broadcasts": "read",
+    "kit_upsert_subscriber": "write",
+    "kit_create_tag": "write",
+    "kit_tag_subscriber": "write"
+  }
+}
