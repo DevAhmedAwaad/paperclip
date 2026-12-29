@@ -1,0 +1,6 @@
+docling-slim[format-pdf-docling]==2.159.2
+docling-core==2.110.0
+docling-parse==7.29.1
+pypdf==6.21.4
+reportlab==4.4.9
+weasyprint==68.1

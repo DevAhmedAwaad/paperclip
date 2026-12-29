@@ -1,0 +1,9 @@
+{
+  "name": "pdf-arabic",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node cli.ts extract",
+    "test": "node cli.ts test"
+  }
+}

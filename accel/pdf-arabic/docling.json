@@ -1,0 +1,153 @@
+{
+  "scores": {
+    "reportlab-arabic.pdf": [
+      31,
+      31,
+      0,
+      0,
+      1
+    ],
+    "reportlab-mixed.pdf": [
+      27,
+      27,
+      2,
+      2,
+      1
+    ],
+    "reportlab-table.pdf": [
+      32,
+      32,
+      4,
+      4,
+      1
+    ],
+    "reportlab-columns.pdf": [
+      10,
+      21,
+      0,
+      0,
+      0
+    ],
+    "reportlab-header.pdf": [
+      23,
+      23,
+      2,
+      2,
+      1
+    ],
+    "reportlab-digits.pdf": [
+      25,
+      25,
+      4,
+      4,
+      1
+    ],
+    "reportlab-english.pdf": [
+      31,
+      31,
+      2,
+      2,
+      1
+    ],
+    "weasyprint-arabic.pdf": [
+      31,
+      31,
+      0,
+      0,
+      1
+    ],
+    "weasyprint-mixed.pdf": [
+      27,
+      27,
+      2,
+      2,
+      1
+    ],
+    "weasyprint-table.pdf": [
+      32,
+      32,
+      4,
+      4,
+      1
+    ],
+    "weasyprint-columns.pdf": [
+      10,
+      21,
+      0,
+      0,
+      0
+    ],
+    "weasyprint-header.pdf": [
+      23,
+      23,
+      2,
+      2,
+      1
+    ],
+    "weasyprint-digits.pdf": [
+      25,
+      25,
+      4,
+      4,
+      1
+    ],
+    "weasyprint-english.pdf": [
+      31,
+      31,
+      2,
+      2,
+      1
+    ],
+    "xelatex-arabic.pdf": [
+      31,
+      31,
+      0,
+      0,
+      1
+    ],
+    "xelatex-mixed.pdf": [
+      6,
+      27,
+      2,
+      2,
+      0
+    ],
+    "xelatex-table.pdf": [
+      14,
+      32,
+      4,
+      4,
+      0
+    ],
+    "xelatex-columns.pdf": [
+      6,
+      21,
+      0,
+      0,
+      0
+    ],
+    "xelatex-header.pdf": [
+      15,
+      23,
+      2,
+      2,
+      0
+    ],
+    "xelatex-digits.pdf": [
+      7,
+      25,
+      4,
+      4,
+      0
+    ],
+    "xelatex-english.pdf": [
+      31,
+      31,
+      2,
+      2,
+      1
+    ]
+  },
+  "seconds": 8.751,
+  "peakKiB": 133144
+}

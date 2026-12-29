@@ -1,0 +1,23 @@
+{
+  "reportlab-arabic.pdf": "أهلا بكم في الواحة\nنعمل معا من أجل الغد",
+  "reportlab-mixed.pdf": "منتجات Stone 54\nالتسليم Box ٢٠٢٦",
+  "reportlab-table.pdf": "البند الكمية السعر\nورق ١٢ ٣٤٥\nقلم 78 901",
+  "reportlab-columns.pdf": "شمال جنوب ربيع\nشرق غرب صيف",
+  "reportlab-header.pdf": "عرض ١٢٣\nخدمات التوصيل\nصفحة 2",
+  "reportlab-digits.pdf": "السعر 120.50 ٤٥٫٧٥\nالرقم ٢٤ ٦٨",
+  "reportlab-english.pdf": "Local market\nDelivery tomorrow\n12 34",
+  "weasyprint-arabic.pdf": "أهلا بكم في الواحة\nنعمل معا من أجل الغد",
+  "weasyprint-mixed.pdf": "منتجات Stone 54\nالتسليم Box ٢٠٢٦",
+  "weasyprint-table.pdf": "البند الكمية السعر\nورق ١٢ ٣٤٥\nقلم 78 901",
+  "weasyprint-columns.pdf": "شمال جنوب ربيع\nشرق غرب صيف",
+  "weasyprint-header.pdf": "عرض ١٢٣\nخدمات التوصيل\nصفحة 2",
+  "weasyprint-digits.pdf": "السعر 120.50 ٤٥٫٧٥\nالرقم ٢٤ ٦٨",
+  "weasyprint-english.pdf": "Local market\nDelivery tomorrow\n12 34",
+  "xelatex-arabic.pdf": "أهلا بكم في الواحة\nنعمل معا من أجل الغد",
+  "xelatex-mixed.pdf": "منتجات Stone 54\nالتسليم Box ٢٠٢٦",
+  "xelatex-table.pdf": "البند الكمية السعر\nورق ١٢ ٣٤٥\nقلم 78 901",
+  "xelatex-columns.pdf": "شمال جنوب ربيع\nشرق غرب صيف",
+  "xelatex-header.pdf": "عرض ١٢٣\nخدمات التوصيل\nصفحة 2",
+  "xelatex-digits.pdf": "السعر 120.50 ٤٥٫٧٥\nالرقم ٢٤ ٦٨",
+  "xelatex-english.pdf": "Local market\nDelivery tomorrow\n12 34"
+}

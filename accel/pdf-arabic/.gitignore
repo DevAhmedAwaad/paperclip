@@ -1,0 +1,6 @@
+fixtures/*
+!fixtures/*.pdf
+!fixtures/truth.json
+bin/
+obj/
+*.pyc
