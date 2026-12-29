@@ -1,0 +1,12 @@
+{
+  "name": "recorder",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node main.ts",
+    "test": "node --test *.test.ts"
+  },
+  "dependencies": {
+    "playwright": "1.66.1"
+  }
+}
