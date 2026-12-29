@@ -1,0 +1,491 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Local documents",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8080"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "service": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                },
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/documents": {
+      "post": {
+        "description": "12 MiB and 120 seconds. Use PPTX for presentations or DOCX for portrait pages. PDF is always available.",
+        "security": [
+          {
+            "service": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "X-Run-Token",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "requestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "kind": {
+                    "enum": [
+                      "presentation",
+                      "one_page",
+                      "offer_letter"
+                    ]
+                  },
+                  "language": {
+                    "enum": [
+                      "en",
+                      "ar"
+                    ]
+                  },
+                  "formats": {
+                    "type": "array",
+                    "items": {
+                      "enum": [
+                        "pptx",
+                        "docx",
+                        "pdf"
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "uniqueItems": true
+                  },
+                  "brand": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 60
+                      },
+                      "colors": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^#[0-9a-fA-F]{6}$"
+                        },
+                        "minItems": 1,
+                        "maxItems": 4
+                      },
+                      "logo": {
+                        "type": "string",
+                        "pattern": "^data:image/(png|jpeg);base64,",
+                        "maxLength": 1399999
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "colors"
+                    ]
+                  },
+                  "blocks": {
+                    "type": "array",
+                    "items": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "title",
+                                "text",
+                                "quote",
+                                "call_to_action"
+                              ]
+                            },
+                            "content": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 2048
+                            },
+                            "factIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2048
+                              },
+                              "minItems": 0,
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "content",
+                            "factIds"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "list"
+                              ]
+                            },
+                            "content": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2048
+                              },
+                              "minItems": 1,
+                              "maxItems": 10
+                            },
+                            "factIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2048
+                              },
+                              "minItems": 0,
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "content",
+                            "factIds"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "table"
+                              ]
+                            },
+                            "content": {
+                              "type": "array",
+                              "items": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 2048
+                                },
+                                "minItems": 1,
+                                "maxItems": 5
+                              },
+                              "minItems": 1,
+                              "maxItems": 10
+                            },
+                            "factIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2048
+                              },
+                              "minItems": 0,
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "content",
+                            "factIds"
+                          ]
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "enum": [
+                                "image"
+                              ]
+                            },
+                            "content": {
+                              "type": "string",
+                              "pattern": "^data:image/(png|jpeg);base64,",
+                              "maxLength": 1399999
+                            },
+                            "factIds": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 2048
+                              },
+                              "minItems": 0,
+                              "maxItems": 50
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "content",
+                            "factIds"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1,
+                    "maxItems": 24
+                  }
+                },
+                "required": [
+                  "requestId",
+                  "taskId",
+                  "employeeKey",
+                  "kind",
+                  "language",
+                  "formats",
+                  "brand",
+                  "blocks"
+                ]
+              },
+              "example": {
+                "requestId": "b6715318-e778-4f86-89a9-7c53736a22d0",
+                "taskId": "demo",
+                "employeeKey": "sample",
+                "kind": "presentation",
+                "language": "en",
+                "formats": [
+                  "pptx",
+                  "pdf"
+                ],
+                "brand": {
+                  "name": "Vale Studio",
+                  "colors": [
+                    "#00786B",
+                    "#A9BCCA"
+                  ]
+                },
+                "blocks": [
+                  {
+                    "type": "title",
+                    "content": "Training offer",
+                    "factIds": []
+                  },
+                  {
+                    "type": "text",
+                    "content": "The plan includes two workshops.",
+                    "factIds": [
+                      "scope"
+                    ]
+                  },
+                  {
+                    "type": "list",
+                    "content": [
+                      "Design",
+                      "Review"
+                    ],
+                    "factIds": []
+                  },
+                  {
+                    "type": "table",
+                    "content": [
+                      [
+                        "Plan",
+                        "Price"
+                      ],
+                      [
+                        "Vale 2",
+                        "120"
+                      ]
+                    ],
+                    "factIds": [
+                      "price"
+                    ]
+                  },
+                  {
+                    "type": "call_to_action",
+                    "content": "Choose a date.",
+                    "factIds": []
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Job result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "done",
+                        "failed",
+                        "refused",
+                        "stopped"
+                      ]
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "sha256",
+                          "bytes"
+                        ]
+                      },
+                      "minItems": 0,
+                      "maxItems": 3
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 0,
+                      "maxItems": 10
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "files",
+                    "warnings"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refusal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "enum": [
+                        "done",
+                        "failed",
+                        "refused",
+                        "stopped"
+                      ]
+                    },
+                    "files": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "type": "string"
+                          },
+                          "bytes": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "sha256",
+                          "bytes"
+                        ]
+                      },
+                      "minItems": 0,
+                      "maxItems": 3
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "minItems": 0,
+                      "maxItems": 10
+                    },
+                    "reason": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "files",
+                    "warnings"
+                  ]
+                },
+                "example": {
+                  "state": "refused",
+                  "reason": "AUTH Authorization required.",
+                  "files": [],
+                  "warnings": []
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

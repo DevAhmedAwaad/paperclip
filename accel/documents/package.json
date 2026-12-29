@@ -1,0 +1,21 @@
+{
+  "name": "local-documents",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node index.ts",
+    "test": "node --test *.test.ts"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans": "6.0.1",
+    "@fontsource/noto-sans-arabic": "6.0.0",
+    "docx": "9.22.0",
+    "image-size": "1.2.1",
+    "jszip": "3.10.1",
+    "playwright": "1.66.1",
+    "pptxgenjs": "4.0.1"
+  }
+}
