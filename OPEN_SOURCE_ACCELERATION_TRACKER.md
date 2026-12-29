@@ -6,7 +6,7 @@
 | 2 | WORKING | codex/accel-recorder | — | [recorder](accel/tracker/recorder.md) |
 | 3 | READY FOR REVIEW | codex/accel-graph-standin | 18c71094dc9c77256c44d9f09572edb5a8804100 | [graph-standin](accel/tracker/graph-standin.md) |
 | 4 | WORKING | codex/accel-site-check | — | [site-check](accel/tracker/site-check.md) |
-| 5 | WORKING | codex/accel-injection-tests | — | [injection-tests](accel/tracker/injection-tests.md) |
+| 5 | READY FOR REVIEW | codex/accel-injection-tests | 0dd1ccea8b8e4ac8044bf88944a4c286ddb3d455 | [injection-tests](accel/tracker/injection-tests.md) |
 | 6 | WORKING | codex/accel-pdf-arabic | — | [pdf-arabic](accel/tracker/pdf-arabic.md) |
 | 7 | WORKING | codex/accel-restart-2 | — | [restart-2](accel/tracker/restart-2.md) |
 | 8 | WAITING | codex/accel-offers | — | [offers](accel/tracker/offers.md) |
