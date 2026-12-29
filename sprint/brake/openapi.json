@@ -1,0 +1,742 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Automatic run brake",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4311"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Check process liveness",
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/start": {
+      "post": {
+        "operationId": "start",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taskId": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "employeeKey": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "control": {
+                    "type": "string"
+                  },
+                  "origin": {
+                    "enum": [
+                      "person",
+                      "automatic",
+                      "restart"
+                    ]
+                  },
+                  "limits": {
+                    "type": "object",
+                    "properties": {
+                      "runs": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "restarts": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "steps": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "tokens": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "microUsd": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "runs",
+                      "restarts",
+                      "steps",
+                      "tokens",
+                      "microUsd"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "taskId",
+                  "employeeKey",
+                  "requestId",
+                  "origin"
+                ],
+                "additionalProperties": false,
+                "if": {
+                  "properties": {
+                    "origin": {
+                      "enum": [
+                        "automatic",
+                        "restart"
+                      ]
+                    }
+                  }
+                },
+                "then": {
+                  "required": [
+                    "limits"
+                  ]
+                }
+              },
+              "example": {
+                "taskId": "task-1",
+                "employeeKey": "employee-1",
+                "requestId": "r1",
+                "control": "RUNNING",
+                "origin": "automatic",
+                "limits": {
+                  "runs": 20,
+                  "restarts": 5,
+                  "steps": 50,
+                  "tokens": 15000,
+                  "microUsd": 25000
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "control": {
+                          "enum": [
+                            "RUNNING",
+                            "STOPPED"
+                          ]
+                        },
+                        "state": {
+                          "enum": [
+                            "closed",
+                            "open",
+                            "half_open"
+                          ]
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "stoppedBy": {
+                          "enum": [
+                            null,
+                            "runs",
+                            "restarts",
+                            "steps",
+                            "tokens",
+                            "microUsd",
+                            "restart_tokens"
+                          ]
+                        },
+                        "counts": {
+                          "type": "object",
+                          "properties": {
+                            "runs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "restarts": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "steps": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "tokens": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "microUsd": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": [
+                            "runs",
+                            "restarts",
+                            "steps",
+                            "tokens",
+                            "microUsd"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "allowed": {
+                          "type": "boolean"
+                        },
+                        "runId": {
+                          "type": "string",
+                          "pattern": "^[!-~]{1,128}$"
+                        }
+                      },
+                      "required": [
+                        "control",
+                        "state",
+                        "summary",
+                        "stoppedBy",
+                        "counts",
+                        "allowed"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "control": {
+                          "enum": [
+                            "STOPPED"
+                          ]
+                        },
+                        "allowed": {
+                          "enum": [
+                            false
+                          ]
+                        },
+                        "summary": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "control",
+                        "allowed",
+                        "summary"
+                      ],
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "example": {
+                  "control": "RUNNING",
+                  "state": "closed",
+                  "summary": "Automatic work is running normally.",
+                  "stoppedBy": null,
+                  "counts": {
+                    "runs": 1,
+                    "restarts": 0,
+                    "steps": 0,
+                    "tokens": 0,
+                    "microUsd": 0
+                  },
+                  "allowed": true,
+                  "runId": "r1"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid input, conflicting report or unavailable storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "control": {
+                      "enum": [
+                        "STOPPED"
+                      ]
+                    },
+                    "allowed": {
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "control",
+                    "allowed",
+                    "summary"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "control": "STOPPED",
+                  "allowed": false,
+                  "summary": "Invalid brake request."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/report": {
+      "post": {
+        "operationId": "report",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taskId": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "employeeKey": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "control": {
+                    "type": "string"
+                  },
+                  "runId": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "status": {
+                    "enum": [
+                      "succeeded",
+                      "failed",
+                      "provider_refused"
+                    ]
+                  },
+                  "usage": {
+                    "type": "object",
+                    "properties": {
+                      "steps": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "tokens": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "microUsd": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      "cachedTokens": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      }
+                    },
+                    "required": [
+                      "steps",
+                      "tokens",
+                      "microUsd"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "taskId",
+                  "employeeKey",
+                  "requestId",
+                  "runId",
+                  "status",
+                  "usage"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "taskId": "task-1",
+                "employeeKey": "employee-1",
+                "requestId": "r2",
+                "control": "RUNNING",
+                "runId": "r1",
+                "status": "succeeded",
+                "usage": {
+                  "steps": 2,
+                  "tokens": 750,
+                  "microUsd": 12
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "control": {
+                      "enum": [
+                        "RUNNING",
+                        "STOPPED"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "closed",
+                        "open",
+                        "half_open"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "stoppedBy": {
+                      "enum": [
+                        null,
+                        "runs",
+                        "restarts",
+                        "steps",
+                        "tokens",
+                        "microUsd",
+                        "restart_tokens"
+                      ]
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "runs": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "restarts": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "steps": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "tokens": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "microUsd": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "runs",
+                        "restarts",
+                        "steps",
+                        "tokens",
+                        "microUsd"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "control",
+                    "state",
+                    "summary",
+                    "stoppedBy",
+                    "counts"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "control": "RUNNING",
+                  "state": "closed",
+                  "summary": "Automatic work is running normally.",
+                  "stoppedBy": null,
+                  "counts": {
+                    "runs": 1,
+                    "restarts": 0,
+                    "steps": 2,
+                    "tokens": 750,
+                    "microUsd": 12
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid input, conflicting report or unavailable storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "control": {
+                      "enum": [
+                        "STOPPED"
+                      ]
+                    },
+                    "allowed": {
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "control",
+                    "allowed",
+                    "summary"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "control": "STOPPED",
+                  "allowed": false,
+                  "summary": "Invalid brake request."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/state": {
+      "post": {
+        "operationId": "state",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "taskId": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "employeeKey": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "requestId": {
+                    "type": "string",
+                    "pattern": "^[!-~]{1,128}$"
+                  },
+                  "control": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "taskId",
+                  "employeeKey",
+                  "requestId"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "taskId": "task-1",
+                "employeeKey": "employee-1",
+                "requestId": "r3",
+                "control": "RUNNING"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "control": {
+                      "enum": [
+                        "RUNNING",
+                        "STOPPED"
+                      ]
+                    },
+                    "state": {
+                      "enum": [
+                        "closed",
+                        "open",
+                        "half_open"
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    },
+                    "stoppedBy": {
+                      "enum": [
+                        null,
+                        "runs",
+                        "restarts",
+                        "steps",
+                        "tokens",
+                        "microUsd",
+                        "restart_tokens"
+                      ]
+                    },
+                    "counts": {
+                      "type": "object",
+                      "properties": {
+                        "runs": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "restarts": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "steps": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "tokens": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "microUsd": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "runs",
+                        "restarts",
+                        "steps",
+                        "tokens",
+                        "microUsd"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "control",
+                    "state",
+                    "summary",
+                    "stoppedBy",
+                    "counts"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "control": "RUNNING",
+                  "state": "closed",
+                  "summary": "Automatic work is running normally.",
+                  "stoppedBy": null,
+                  "counts": {
+                    "runs": 1,
+                    "restarts": 0,
+                    "steps": 2,
+                    "tokens": 750,
+                    "microUsd": 12
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid input, conflicting report or unavailable storage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "control": {
+                      "enum": [
+                        "STOPPED"
+                      ]
+                    },
+                    "allowed": {
+                      "enum": [
+                        false
+                      ]
+                    },
+                    "summary": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "control",
+                    "allowed",
+                    "summary"
+                  ],
+                  "additionalProperties": false
+                },
+                "example": {
+                  "control": "STOPPED",
+                  "allowed": false,
+                  "summary": "Invalid brake request."
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

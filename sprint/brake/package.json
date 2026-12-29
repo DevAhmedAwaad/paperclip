@@ -1,0 +1,23 @@
+{
+  "name": "sprint-brake",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.11"
+  },
+  "scripts": {
+    "start": "node server.ts",
+    "test": "node --test *.test.ts",
+    "typecheck": "tsc --resolveJsonModule --strict --noEmit --target es2023 --module nodenext --allowImportingTsExtensions *.ts",
+    "test:pg": "node --test postgres.spec.ts"
+  },
+  "dependencies": {
+    "ajv": "^8.21.0",
+    "pg": "^8.16.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24",
+    "@types/pg": "^8",
+    "typescript": "^5.9.3"
+  }
+}
