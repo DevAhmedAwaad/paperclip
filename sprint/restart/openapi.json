@@ -1,0 +1,1068 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Restart engine test adapter",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:4313"
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    }
+                  }
+                },
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/start": {
+      "post": {
+        "operationId": "start",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "employeeKey",
+                  "taskId",
+                  "requestId",
+                  "control",
+                  "goal"
+                ],
+                "properties": {
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string"
+                  },
+                  "goal": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "employeeKey": "demo",
+                "taskId": "T1",
+                "requestId": "start",
+                "control": "RUNNING",
+                "goal": "Draft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "goal",
+                    "phase",
+                    "paid",
+                    "actions"
+                  ],
+                  "properties": {
+                    "goal": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requestId",
+                          "microUsd"
+                        ],
+                        "properties": {
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "microUsd": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "goal": "Draft",
+                  "phase": "queued",
+                  "paid": [],
+                  "actions": []
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/pay": {
+      "post": {
+        "operationId": "pay",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "employeeKey",
+                  "taskId",
+                  "requestId",
+                  "control"
+                ],
+                "properties": {
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "employeeKey": "demo",
+                "taskId": "T1",
+                "requestId": "pay",
+                "control": "RUNNING"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "goal",
+                    "phase",
+                    "paid",
+                    "actions"
+                  ],
+                  "properties": {
+                    "goal": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requestId",
+                          "microUsd"
+                        ],
+                        "properties": {
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "microUsd": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "goal": "Draft",
+                  "phase": "waiting",
+                  "paid": [
+                    {
+                      "requestId": "pay",
+                      "microUsd": 100
+                    }
+                  ],
+                  "actions": []
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/result": {
+      "post": {
+        "operationId": "result",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "employeeKey",
+                  "taskId",
+                  "requestId",
+                  "control",
+                  "result"
+                ],
+                "properties": {
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string"
+                  },
+                  "result": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "employeeKey": "demo",
+                "taskId": "T1",
+                "requestId": "result",
+                "control": "RUNNING",
+                "result": "Ready"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "goal",
+                    "phase",
+                    "paid",
+                    "actions",
+                    "result"
+                  ],
+                  "properties": {
+                    "goal": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requestId",
+                          "microUsd"
+                        ],
+                        "properties": {
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "microUsd": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "result": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "goal": "Draft",
+                  "phase": "review",
+                  "paid": [
+                    {
+                      "requestId": "pay",
+                      "microUsd": 100
+                    }
+                  ],
+                  "actions": [],
+                  "result": "Ready"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/approve": {
+      "post": {
+        "operationId": "approve",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "employeeKey",
+                  "taskId",
+                  "requestId",
+                  "control",
+                  "approved"
+                ],
+                "properties": {
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string"
+                  },
+                  "approved": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "employeeKey": "demo",
+                "taskId": "T1",
+                "requestId": "approve",
+                "control": "RUNNING",
+                "approved": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "goal",
+                    "phase",
+                    "paid",
+                    "actions",
+                    "result"
+                  ],
+                  "properties": {
+                    "goal": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requestId",
+                          "microUsd"
+                        ],
+                        "properties": {
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "microUsd": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "result": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "goal": "Draft",
+                  "phase": "approved",
+                  "paid": [
+                    {
+                      "requestId": "pay",
+                      "microUsd": 100
+                    }
+                  ],
+                  "actions": [],
+                  "result": "Ready"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/act": {
+      "post": {
+        "operationId": "act",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "employeeKey",
+                  "taskId",
+                  "requestId",
+                  "control"
+                ],
+                "properties": {
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "employeeKey": "demo",
+                "taskId": "T1",
+                "requestId": "act",
+                "control": "RUNNING"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "goal",
+                    "phase",
+                    "paid",
+                    "actions",
+                    "result"
+                  ],
+                  "properties": {
+                    "goal": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requestId",
+                          "microUsd"
+                        ],
+                        "properties": {
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "microUsd": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "result": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "goal": "Draft",
+                  "phase": "done",
+                  "paid": [
+                    {
+                      "requestId": "pay",
+                      "microUsd": 100
+                    }
+                  ],
+                  "actions": [
+                    "act"
+                  ],
+                  "result": "Ready"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/state": {
+      "post": {
+        "operationId": "state",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "employeeKey",
+                  "taskId",
+                  "requestId",
+                  "control"
+                ],
+                "properties": {
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "employeeKey": "demo",
+                "taskId": "T1",
+                "requestId": "state",
+                "control": "RUNNING"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "goal",
+                    "phase",
+                    "paid",
+                    "actions"
+                  ],
+                  "properties": {
+                    "goal": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requestId",
+                          "microUsd"
+                        ],
+                        "properties": {
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "microUsd": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "result": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "goal": "Draft",
+                  "phase": "done",
+                  "paid": [
+                    {
+                      "requestId": "pay",
+                      "microUsd": 100
+                    }
+                  ],
+                  "actions": [
+                    "act"
+                  ],
+                  "result": "Ready"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/paid": {
+      "post": {
+        "operationId": "paid",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "employeeKey",
+                  "taskId",
+                  "requestId",
+                  "control"
+                ],
+                "properties": {
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "employeeKey": "demo",
+                "taskId": "T1",
+                "requestId": "paid",
+                "control": "RUNNING"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "paid"
+                  ],
+                  "properties": {
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requestId",
+                          "microUsd"
+                        ],
+                        "properties": {
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "microUsd": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "paid": [
+                    {
+                      "requestId": "pay",
+                      "microUsd": 100
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stop": {
+      "post": {
+        "operationId": "stop",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "employeeKey",
+                  "taskId",
+                  "requestId",
+                  "control"
+                ],
+                "properties": {
+                  "employeeKey": {
+                    "type": "string"
+                  },
+                  "taskId": {
+                    "type": "string"
+                  },
+                  "requestId": {
+                    "type": "string"
+                  },
+                  "control": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "employeeKey": "demo",
+                "taskId": "T1",
+                "requestId": "stop",
+                "control": "STOPPED"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "goal",
+                    "phase",
+                    "paid",
+                    "actions"
+                  ],
+                  "properties": {
+                    "goal": {
+                      "type": "string"
+                    },
+                    "phase": {
+                      "type": "string"
+                    },
+                    "paid": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "requestId",
+                          "microUsd"
+                        ],
+                        "properties": {
+                          "requestId": {
+                            "type": "string"
+                          },
+                          "microUsd": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    },
+                    "actions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "result": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "goal": "Draft",
+                  "phase": "stopped",
+                  "paid": [
+                    {
+                      "requestId": "pay",
+                      "microUsd": 100
+                    }
+                  ],
+                  "actions": [
+                    "act"
+                  ],
+                  "result": "Ready"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Invalid, stopped, conflicting or unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "error"
+                  ],
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "example": {
+                  "error": "STOPPED"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

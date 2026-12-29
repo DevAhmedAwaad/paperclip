@@ -1,0 +1,19 @@
+{
+  "name": "sprint-restart",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node engine.ts",
+    "test": "node --test *.test.ts",
+    "check": "tsc --noEmit --target es2023 --module nodenext --allowImportingTsExtensions --strict --skipLibCheck *.ts"
+  },
+  "dependencies": {
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/pg": "^8.23.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3"
+  }
+}
