@@ -201,7 +201,12 @@ test("a process kill discards fixture state and incomplete writes", async (t) =>
       body,
   );
   const base = "http://127.0.0.1:" + port;
-  const receipts = await (await fetch(base + "/_requests")).json();
+  let receipts = [];
+  for (let attempt = 0; attempt < 100; attempt++) {
+    receipts = await (await fetch(base + "/_requests")).json();
+    if (receipts.some((r: any) => r.path.endsWith("/sendMail"))) break;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
   assert.ok(
     receipts.some((r: any) => r.path.endsWith("/sendMail") && !r.accepted),
   );
