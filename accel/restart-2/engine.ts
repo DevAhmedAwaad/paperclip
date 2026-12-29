@@ -98,6 +98,10 @@ const server = createServer(async (req, res) => {
     res.writeHead(400).end("{}");
     return;
   }
+  if (req.url === "/start" && typeof payload?.goal === "string" && payload.goal.length > 512) {
+    res.writeHead(400).end("{}");
+    return;
+  }
   if (fault === "pause") {
     remember("pause");
     process.send!({ paused: true });
