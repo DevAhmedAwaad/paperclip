@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildTrace, normalizeChecks, pendingChecks, traceUrl } from "../../../scripts/ci-profile/trace.mjs";
-import { createEtagPaginatedClient, resolveHoneycombConfig, sendEvents, settledChecks } from "../../../scripts/ci-profile/export.mjs";
+import { createEtagPaginatedClient, fetchAttemptJobs, resolveHoneycombConfig, runGhApi, runJobsPageSize, sendEvents, settledChecks } from "../../../scripts/ci-profile/export.mjs";
 import { buildProfileStepSummary } from "../../../scripts/ci-profile/initialize.mjs";
 import { associatedOwnerPr, associatedProfilePr, ciOwners, exportMode, sampleRate, trustedOwnerIds } from "../../../scripts/ci-profile/authorize.mjs";
 
@@ -647,4 +647,67 @@ test("createEtagPaginatedClient uses minute-based backoff for headerless 429 and
     crossOrigin("/repos/paperclipai/paperclip/commits/abc/check-runs?per_page=100", "check_runs"),
     /Refusing unexpected pagination URL/,
   );
+});
+
+test("fetchAttemptJobs paginates in 30-job pages and runGhApi retries only transient 5xx failures", () => {
+  assert.equal(runJobsPageSize, 30);
+  const allJobs = Array.from({ length: 76 }, (_, index) => ({ id: index + 1 }));
+  const seenEndpoints = [];
+  const fetched = fetchAttemptJobs(52422321427, 2, (endpoint) => {
+    seenEndpoints.push(endpoint);
+    assert.doesNotMatch(endpoint, /per_page=100/);
+    const page = Number(new URL(`https://api.github.com${endpoint}`).searchParams.get("page"));
+    return { jobs: allJobs.slice((page - 1) * 30, page * 30) };
+  });
+  assert.equal(fetched.length, 76);
+  assert.deepEqual(seenEndpoints, [
+    "/repos/paperclipai/paperclip/actions/runs/52422321427/attempts/2/jobs?per_page=30&page=1",
+    "/repos/paperclipai/paperclip/actions/runs/52422321427/attempts/2/jobs?per_page=30&page=2",
+    "/repos/paperclipai/paperclip/actions/runs/52422321427/attempts/2/jobs?per_page=30&page=3",
+  ]);
+
+  const delays = [];
+  let attempts = 0;
+  const output = runGhApi(["/repos/paperclipai/paperclip/actions/runs/1/attempts/1/jobs?per_page=30&page=1"], {
+    baseDelayMs: 50,
+    sleep: (ms) => { delays.push(ms); },
+    exec: () => {
+      attempts += 1;
+      if (attempts <= 2) {
+        throw Object.assign(new Error("Command failed"), { status: 1, stderr: Buffer.from("gh: Server Error (HTTP 502)\n") });
+      }
+      return Buffer.from('{"jobs":[]}');
+    },
+  });
+  assert.equal(output.toString(), '{"jobs":[]}');
+  assert.equal(attempts, 3);
+  assert.deepEqual(delays, [50, 100]);
+
+  // Persistent 502 exhausts bounded retries
+  delays.length = 0;
+  attempts = 0;
+  assert.throws(() => runGhApi(["/repos/paperclipai/paperclip/actions/runs/2"], {
+    maxRetries: 2,
+    baseDelayMs: 25,
+    sleep: (ms) => { delays.push(ms); },
+    exec: () => {
+      attempts += 1;
+      throw Object.assign(new Error("Command failed"), { status: 1, stderr: "gh: Bad Gateway (HTTP 502)\n" });
+    },
+  }), /Command failed/);
+  assert.equal(attempts, 3);
+  assert.deepEqual(delays, [25, 50]);
+
+  // Non-transient 403 and killed local timeouts do not retry
+  for (const permanent of [
+    Object.assign(new Error("rate limit"), { status: 1, stderr: "gh: API rate limit exceeded (HTTP 403)\n" }),
+    Object.assign(new Error("timed out"), { code: "ETIMEDOUT", signal: "SIGTERM", killed: true, stderr: "" }),
+  ]) {
+    let count = 0;
+    assert.throws(() => runGhApi(["/repos/paperclipai/paperclip/actions/runs/3"], {
+      sleep: () => { throw new Error("must not sleep"); },
+      exec: () => { count += 1; throw permanent; },
+    }));
+    assert.equal(count, 1);
+  }
 });

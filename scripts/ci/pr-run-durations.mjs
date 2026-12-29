@@ -14,6 +14,9 @@ const api = `/repos/${repository}`;
 export const runnerPackageRoot = "packages/paperclip-runner";
 export const e2eManifest = "scripts/e2e-shard-durations.json";
 export const runnerManifest = `${runnerPackageRoot}/scripts/vitest-lane-durations.json`;
+// Full-suite PR runs carry 75+ jobs with nested step payloads; requesting 100
+// jobs in one REST response exceeds GitHub's ~10s gateway timeout (HTTP 502).
+export const runJobsPageSize = 30;
 
 // The source record shape every timing manifest may carry. Protected-master
 // sources have run, attempt, sha and url; merged-PR sources (written by
@@ -232,9 +235,9 @@ export async function collectMergedPrSamples({ gh, lanes, maxRuns = 3, pullLimit
     const run = runs[0];
     const jobs = [];
     for (let page = 1; ; page++) {
-      const response = await gh(`${api}/actions/runs/${run.id}/jobs?filter=latest&per_page=100&page=${page}`);
+      const response = await gh(`${api}/actions/runs/${run.id}/jobs?filter=latest&per_page=${runJobsPageSize}&page=${page}`);
       jobs.push(...response.jobs);
-      if (response.jobs.length < 100) break;
+      if (response.jobs.length < runJobsPageSize) break;
     }
     for (const lane of pending) {
       const selected = completeShardSet(jobs, lane.classify);

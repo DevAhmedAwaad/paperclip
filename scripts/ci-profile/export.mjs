@@ -9,10 +9,46 @@ import { associatedOwnerPr, associatedProfilePr, authorizedActors, exportMode, s
 const repository = "paperclipai/paperclip";
 const repoPath = `/repos/${repository}`;
 const maxBytes = 32 * 1024 * 1024;
-const gh = (args) => execFileSync("gh", ["api", ...args], { maxBuffer: maxBytes, timeout: 60_000 });
+// Full-suite PR runs carry 75+ jobs with nested step payloads; 100-job pages
+// exceed GitHub's ~10s REST gateway timeout (HTTP 502) on multi-attempt runs.
+export const runJobsPageSize = 30;
+const transientGhErrorPattern = /HTTP 50[0234]|HTTP 52[0-4]|Bad Gateway|Service Unavailable|Gateway Timeout|Internal Server Error|ECONNRESET|TLS handshake|unexpected EOF|connection reset|temporary failure/i;
+const syncSleep = (ms) => { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); };
+
+function isTransientGhApiError(error) {
+  if (!error || error.killed || error.signal) return false;
+  const stderr = Buffer.isBuffer(error.stderr) ? error.stderr.toString("utf8") : String(error.stderr ?? "");
+  return transientGhErrorPattern.test(`${stderr}\n${String(error.message ?? "")}`);
+}
+
+export function runGhApi(args, { exec = execFileSync, sleep = syncSleep, maxRetries = 3, baseDelayMs = 1000 } = {}) {
+  let attempt = 0;
+  while (true) {
+    try {
+      return exec("gh", ["api", ...args], { maxBuffer: maxBytes, timeout: 60_000 });
+    } catch (error) {
+      if (attempt >= maxRetries || !isTransientGhApiError(error)) throw error;
+      attempt += 1;
+      sleep(Math.min(30_000, baseDelayMs * 2 ** (attempt - 1)));
+    }
+  }
+}
+
+const gh = (args) => runGhApi(args);
 const get = (endpoint) => JSON.parse(gh([endpoint]).toString());
 const pages = (endpoint, field) => JSON.parse(gh(["--paginate", "--slurp", endpoint]).toString())
   .flatMap((page) => field ? page[field] : page);
+
+export function fetchAttemptJobs(runId, attempt, getPage = get, pageSize = runJobsPageSize) {
+  const jobs = [];
+  for (let page = 1; ; page += 1) {
+    const response = getPage(`${repoPath}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=${pageSize}&page=${page}`);
+    const batch = Array.isArray(response?.jobs) ? response.jobs : [];
+    jobs.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return jobs;
+}
 
 function nextLink(header) {
   if (!header) return undefined;
@@ -213,7 +249,7 @@ async function main() {
     console.log("No CODEOWNERS-authorized PR at this revision; no data exported.");
     return;
   }
-  const jobs = pages(`${repoPath}/actions/runs/${runId}/attempts/${attempt}/jobs?per_page=100`, "jobs");
+  const jobs = fetchAttemptJobs(runId, attempt);
   // Sampled runs wrote no timing artifacts, so none are read.
   const artifacts = mode === "sampled" ? [] : pages(`${repoPath}/actions/runs/${runId}/artifacts?per_page=100`, "artifacts")
     .filter((artifact) => artifact.name.startsWith(`ci-profile-${attempt}-`));
