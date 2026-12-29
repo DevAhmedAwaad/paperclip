@@ -4,7 +4,7 @@
 | --- | --- | --- | --- | --- |
 | 1 | WORKING | codex/accel-documents | — | [documents](accel/tracker/documents.md) |
 | 2 | WORKING | codex/accel-recorder | — | [recorder](accel/tracker/recorder.md) |
-| 3 | WORKING | codex/accel-graph-standin | — | [graph-standin](accel/tracker/graph-standin.md) |
+| 3 | READY FOR REVIEW | codex/accel-graph-standin | 18c71094dc9c77256c44d9f09572edb5a8804100 | [graph-standin](accel/tracker/graph-standin.md) |
 | 4 | WORKING | codex/accel-site-check | — | [site-check](accel/tracker/site-check.md) |
 | 5 | WORKING | codex/accel-injection-tests | — | [injection-tests](accel/tracker/injection-tests.md) |
 | 6 | WORKING | codex/accel-pdf-arabic | — | [pdf-arabic](accel/tracker/pdf-arabic.md) |
