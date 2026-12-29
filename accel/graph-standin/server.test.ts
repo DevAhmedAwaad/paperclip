@@ -1,0 +1,216 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { fixture } from "./server.ts";
+
+const mime = Buffer.from(
+  "Subject: North Mill ١٢ / 12\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\nمرحبا، North Mill ١٢!",
+); // needs a native reader
+const body = mime.toString("base64");
+async function setup(t: any) {
+  let now = Date.now();
+  const app = fixture(() => now).listen(0, "127.0.0.1");
+  await once(app, "listening");
+  t.after(() => {
+    app.closeAllConnections();
+    app.close();
+  });
+  const base = "http://127.0.0.1:" + (app.address() as any).port;
+  async function token(form = "") {
+    return (
+      await (
+        await fetch(base + "/tenant/oauth2/v2.0/token", {
+          method: "POST",
+          body: form,
+        })
+      ).json()
+    ).access_token;
+  }
+  const key = await token();
+  function call(
+    route: string,
+    payload?: any,
+    fault = "",
+    bearer = key,
+    method = payload === undefined ? "GET" : "POST",
+  ) {
+    const url = route.startsWith(base + "/")
+      ? route
+      : base + (route.startsWith("/") ? route : "/v1.0/me/" + route);
+    return fetch(url, {
+      method,
+      headers: {
+        Authorization: "Bearer " + bearer,
+        "X-Fault": fault,
+        Prefer: 'IdType="ImmutableId"',
+      },
+      body: typeof payload === "string" ? payload : JSON.stringify(payload),
+    });
+  }
+  return { call, token, advance: () => (now += 1000) };
+}
+
+console.log("Idle RSS bytes", process.memoryUsage().rss);
+test.after(() => console.log("Peak KiB", process.resourceUsage().maxRSS));
+test("draft MIME, immutable sent ID, exact mixed bytes and report", async (t) => {
+  const { call } = await setup(t);
+  const draft = await (await call("messages", body)).json();
+  assert.equal(draft.isDraft, true);
+  const send = "messages/" + draft.id + "/send";
+  assert.equal((await call(send, "", "bounce")).status, 202);
+  assert.equal((await call(send, "")).status, 400);
+  const folder = async (name: string) =>
+    (await (await call("mailFolders/" + name + "/messages")).json()).value;
+  assert.deepEqual(await folder("drafts"), []);
+  assert.equal((await folder("sentitems"))[0].id, draft.id);
+  const raw = async (id: string) =>
+    (await call("messages/" + id + "/$value")).text();
+  assert.equal(await raw(draft.id), mime.toString());
+  assert.match(await raw((await folder("inbox"))[0].id), /Status: 5.1.1/);
+});
+test("sendMail paging, incremental delta and repeated page", async (t) => {
+  const { call } = await setup(t);
+  const read = async (path: string, fault = "") =>
+    await (await call(path, undefined, fault)).json();
+  const path = "mailFolders/sentitems/messages/delta?$top=1";
+  const cursor = (await read(path))["@odata.deltaLink"];
+  for (let i = 0; i < 2; i++)
+    assert.equal((await call("sendMail", body)).status, 202);
+  const first = await read("messages?$top=1");
+  const second = await read(first["@odata.nextLink"]);
+  assert.notEqual(first.value[0].id, second.value[0].id);
+  const repeated = await read(cursor, "repeat");
+  const real = await read(repeated["@odata.nextLink"]);
+  assert.deepEqual(real.value, repeated.value);
+  const last = await read(real["@odata.nextLink"]);
+  assert.deepEqual(last.value, second.value);
+  assert.deepEqual((await read(last["@odata.deltaLink"])).value, []);
+});
+test("expiry, wrong token and missing scopes", async (t) => {
+  const { call, token, advance } = await setup(t);
+  const short = await token("scope=Mail.Read&expires_in=1");
+  assert.equal((await call("messages", undefined, "", short)).status, 200);
+  assert.equal((await call("sendMail", body, "", short)).status, 403);
+  assert.equal((await call("messages", undefined, "", "bad")).status, 401);
+  advance();
+  assert.equal((await call("messages", undefined, "", short)).status, 401);
+});
+test("fault statuses, latency, cut boundaries and receipt list", async (t) => {
+  const { call } = await setup(t);
+  for (const code of [401, 403, 429, 500, 503]) {
+    const r = await call("sendMail", body, String(code));
+    assert.equal(r.status, code);
+    assert.ok((await r.json()).error.code);
+    if (code === 429) assert.equal(r.headers.get("Retry-After"), "5");
+  }
+  for (const fault of ["cut-before", "cut-after"])
+    await assert.rejects(call("sendMail", body, fault));
+  const start = performance.now();
+  assert.equal(
+    (await (await call("messages", undefined, "slow")).json()).value.length,
+    1,
+  );
+  assert.ok(performance.now() - start >= 240);
+  const entries = await (await call("/_requests")).json();
+  assert.equal(entries.length, 10);
+  assert.ok(entries.every((r: any) => Date.parse(r.time)));
+  assert.deepEqual(
+    entries.slice(6, 8).map((r: any) => r.accepted),
+    [false, true],
+  );
+});
+test("create, move, cancel and query free/busy", async (t) => {
+  const { call } = await setup(t);
+  const at = (hour: number) => ({
+    dateTime: "2032-01-02T" + hour + ":00:00",
+    timeZone: "UTC",
+  });
+  const view = async () =>
+    (
+      await (
+        await call("calendar/getSchedule", {
+          schedules: ["test@example.com"],
+          startTime: at(10),
+          endTime: at(12),
+        })
+      ).json()
+    ).value[0].availabilityView;
+  assert.equal(await view(), "0000");
+  const event = await (
+    await call("events", { start: at(10), end: at(11) })
+  ).json();
+  assert.equal(await view(), "2200");
+  const path = "events/" + event.id;
+  assert.equal(
+    (await call(path, { start: at(11), end: at(12) }, "", undefined, "PATCH"))
+      .status,
+    200,
+  );
+  assert.equal(await view(), "0022");
+  assert.equal((await call(path + "/cancel", {})).status, 202);
+  assert.equal(await view(), "0000");
+});
+test("limits and malformed input", async (t) => {
+  const { call } = await setup(t);
+  assert.equal((await call("messages?$top=101")).status, 400);
+  assert.equal((await call("sendMail", "!")).status, 400);
+  assert.equal((await call("sendMail", "a".repeat(1048577))).status, 413);
+});
+test("a process kill discards fixture state and incomplete writes", async (t) => {
+  const { spawn } = await import("node:child_process");
+  const { createConnection } = await import("node:net");
+  const { createServer } = await import("node:net");
+  const probe = createServer().listen(0, "127.0.0.1");
+  await once(probe, "listening");
+  const port = (probe.address() as any).port;
+  probe.close();
+  await once(probe, "close");
+  async function launch() {
+    const child = spawn(process.execPath, ["server.ts"], {
+      env: { ...process.env, PORT: String(port) },
+    });
+    t.after(() => {
+      child.kill("SIGKILL");
+    });
+    for (let i = 0; i < 100; i++) {
+      try {
+        return {
+          child,
+          key: (
+            await (
+              await fetch("http://127.0.0.1:" + port + "/token", {
+                method: "POST",
+              })
+            ).json()
+          ).access_token,
+        };
+      } catch {
+        await new Promise((r) => setTimeout(r, 30));
+      }
+    }
+    throw Error("No listener");
+  }
+  const { child, key } = await launch();
+  const socket = createConnection(port, "127.0.0.1");
+  socket.on("error", () => {});
+  await once(socket, "connect");
+  socket.write(
+    "POST /v1.0/me/sendMail HTTP/1.1\r\nHost: localhost\r\nAuthorization: Bearer " +
+      key +
+      "\r\nContent-Length: 1000\r\n\r\n" +
+      body,
+  );
+  const base = "http://127.0.0.1:" + port;
+  const receipts = await (await fetch(base + "/_requests")).json();
+  assert.ok(
+    receipts.some((r: any) => r.path.endsWith("/sendMail") && !r.accepted),
+  );
+  child.kill("SIGKILL");
+  await once(child, "exit");
+  socket.destroy();
+  const fresh = await launch();
+  const result = await fetch(base + "/v1.0/me/messages", {
+    headers: { authorization: "Bearer " + fresh.key },
+  });
+  assert.deepEqual((await result.json()).value, []);
+});
