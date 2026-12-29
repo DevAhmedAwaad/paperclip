@@ -2,7 +2,7 @@
 
 | Part | State | Branch | Commit | Report |
 | --- | --- | --- | --- | --- |
-| 1 | WORKING | codex/accel-documents | — | [documents](accel/tracker/documents.md) |
+| 1 | BLOCKED | codex/accel-documents | 0a74cbf3612db7b3ab75da1bb77cb5385a3b2414 | [documents](accel/tracker/documents.md) |
 | 2 | BLOCKED | codex/accel-recorder | f693905e6fe4d08279eecc0de05f7ce97441699c | [recorder](accel/tracker/recorder.md) |
 | 3 | READY FOR REVIEW | codex/accel-graph-standin | 18c71094dc9c77256c44d9f09572edb5a8804100 | [graph-standin](accel/tracker/graph-standin.md) |
 | 4 | WORKING | codex/accel-site-check | — | [site-check](accel/tracker/site-check.md) |
