@@ -7,6 +7,7 @@ Points 1 to 5 of round 2 below, except point 3 (information only), are now open 
 6. Part 2: an allowed host opens every port of that host. Accept an optional list of exact origins with port (`allowedOrigins`). Without the list, loopback names are open only on the port of the start address. Tests: a neighbour on another port receives nothing; an empty list and a start address outside the list are refused.
 7. Part 2: never type into a password, one-time-code or card field. Read the `autocomplete` attribute as a list of words, so that `billing cc-number` counts too. Test all three.
 8. Part 2: the repeatability test failed in 2 of about 12 runs, already in the first picture; the same two sets of pictures came back each time. Find what the page is still waiting for (the blocked picture is a candidate) and wait for it, instead of comparing less strictly. Show 20 passing runs in a row.
+9. Part 4: a page that builds itself with a script is judged too early, right after `load`, so only its loading text is seen. Wait until no request is open and the page has not changed for a second, with an upper limit and the stop check afterwards. If one of the site's own scripts or styles could not be read, report the page as incomplete. Tests: a page that fills itself after a delayed request; a page whose script breaks off; one whose script answers 502.
 
 Part 3 is accepted; its next step (single message, junk folder, filter and expired position in delta, a lasting limit, calendar with answers) comes with the new task text.
 
