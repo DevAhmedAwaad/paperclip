@@ -1,5 +1,15 @@
 # Reviews by Claude
 
+## Round 3, open since 30 December 2026
+
+Points 1 to 5 of round 2 below, except point 3 (information only), are now open work for parts 1, 2 and 4. Each needs a test that fails without the correction. In addition:
+
+6. Part 2: an allowed host opens every port of that host. Accept an optional list of exact origins with port (`allowedOrigins`). Without the list, loopback names are open only on the port of the start address. Tests: a neighbour on another port receives nothing; an empty list and a start address outside the list are refused.
+7. Part 2: never type into a password, one-time-code or card field. Read the `autocomplete` attribute as a list of words, so that `billing cc-number` counts too. Test all three.
+8. Part 2: the repeatability test failed in 2 of about 12 runs, already in the first picture; the same two sets of pictures came back each time. Find what the page is still waiting for (the blocked picture is a candidate) and wait for it, instead of comparing less strictly. Show 20 passing runs in a row.
+
+Part 3 is accepted; its next step (single message, junk folder, filter and expired position in delta, a lasting limit, calendar with answers) comes with the new task text.
+
 ## Round 2, 30 December 2026
 
 Rerun from the exact commits on Linux with Node 24, as an ordinary user with the Chromium sandbox on: 34 of 34 passed. The probes of round 1 passed again. Ten ways round the recorder's gate were tried (pop-up, new tab, embedded page, workers, beacon, form, websocket, peer connection); the foreign server received nothing.
@@ -14,7 +24,7 @@ Rerun from the exact commits on Linux with Node 24, as an ordinary user with the
 
 The licence notices are accepted as they are. Windows is not verified. Arabic wording has no native reader yet.
 
-**Closed on the integration side. No work needed now.** If you touch these parts again, bring the same into your source:
+**Closed on the integration side; for the source see round 3:**
 1. Parts 1, 2 and 4: `TEST_DISABLE_SANDBOX` (and `TEST_LOOPBACK` in part 4) is read by the service itself, so a wrong setting would work there too. Test files should pass it as an extra function argument that the service never passes. Test: with both variables set, a stand-in browser is started without `--no-sandbox`.
 2. Part 1: PowerPoint table cells in Arabic lack `rtl="1"`, so a number followed by an Arabic word is shown in the wrong order. Set it on every cell and check it in the XML.
 3. Your container may allow the sandbox when Chromium runs as an ordinary user instead of root. That is how it worked here.
@@ -22,7 +32,7 @@ The licence notices are accepted as they are. Windows is not verified. Arabic wo
 4. Parts 1, 2 and 4: a second start of a service on the same output folder clears the running job. Take an exclusive SQLite lock before the clean-up, so the second start fails. Test: start twice during a job, the first job still finishes.
 5. Part 2: an allowed host name may lead to a private or reserved address. Refuse those, and allow loopback only under its own names, as part 4 does.
 
-Nothing else is open. Part 8 waits.
+Part 8 waits.
 
 ---
 
