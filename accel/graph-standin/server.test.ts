@@ -301,3 +301,17 @@ test("inclusive mail filter survives paging and expired delta restart", async t 
   assert.deepEqual((await (await call(restart)).json()).value, first.value);
   assert.equal((await call(path + "bad")).status, 400);
 });
+
+test("limits persist across calls and time limits count down", async t => {
+  const { call, advance } = await setup(t);
+  for (const control of [{ requests: 2 }, { seconds: 2 }]) {
+    assert.equal((await call("/_limit", control)).status, 204);
+    for (const seconds of [2, 1]) {
+      const r = await call("messages");
+      assert.equal(r.status, 429);
+      assert.equal(r.headers.get("retry-after"), String(control.seconds ? seconds : 5));
+      advance();
+    }
+    assert.equal((await call("messages")).status, 200);
+  }
+});

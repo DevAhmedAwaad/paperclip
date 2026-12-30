@@ -13,3 +13,5 @@ The tests exercise the routes below. Links point to the v1.0 reference. Local co
 Local POST `/_junk` takes the same MIME as /_inbox. [Well-known folders](https://learn.microsoft.com/en-us/graph/api/resources/mailfolder?view=graph-rest-1.0) include junkemail for lists and delta. [GET messages/{id}](https://learn.microsoft.com/en-us/graph/api/message-get?view=graph-rest-1.0) returns stored metadata only, including junk.
 
 [Mail delta](https://learn.microsoft.com/en-us/graph/api/message-delta?view=graph-rest-1.0) accepts only `$filter=receivedDateTime ge <ISO instant>` with no result cap. Follow returned URLs verbatim. X-Fault expired simulates a [sync reset](https://learn.microsoft.com/en-us/graph/delta-query-overview#synchronization-reset) on delta with 410 and Location containing an empty $deltatoken. Positions otherwise never expire.
+
+Local POST `/_limit` replaces the global throttle with {"requests":2} or {"seconds":10} (1–86400). Graph calls receive 429 with Retry-After 5 for count mode or rounded-up remaining seconds. Controls and token issuance remain available.

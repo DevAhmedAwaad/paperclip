@@ -30,6 +30,7 @@ function when(value: Stamp) {
 }
 
 export function fixture(now = Date.now) {
+  let remaining = 0, until = 0;
   const trace: Trace[] = [];
   const tokens = new Map<string, { until: number; scopes: string[] }>();
   const mail = new Map<string, Mail>();
@@ -100,7 +101,7 @@ export function fixture(now = Date.now) {
     }
     function fail(status: number) {
       const code = statuses[status] ?? "ServiceUnavailable";
-      if (status === 429) res.setHeader("Retry-After", "5");
+      if (status === 429) res.setHeader("Retry-After", until > now() ? String(Math.ceil((until - now()) / 1000)) : "5");
       return reply(status, {
         error: {
           code,
@@ -154,6 +155,19 @@ export function fixture(now = Date.now) {
           expires_in: ttl,
           scope: scopes.join(" "),
         });
+      }
+      if (post && path === "/_limit") {
+        const { requests, seconds } = JSON.parse(body);
+        if ((requests === undefined) === (seconds === undefined)) return fail(400);
+        const n = requests ?? seconds;
+        if (!Number.isSafeInteger(n) || n < 1 || n > 86400) return fail(400);
+        remaining = requests ?? 0;
+        until = seconds ? now() + seconds * 1000 : 0;
+        return reply(204);
+      }
+      if (path.startsWith("/v1.0/") && (remaining || now() < until)) {
+        if (remaining) remaining--;
+        return fail(429);
       }
       const auth = tokens.get(
         /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1] ?? "",
