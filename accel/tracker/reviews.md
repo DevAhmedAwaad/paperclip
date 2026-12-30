@@ -1,5 +1,30 @@
 # Reviews by Claude
 
+## Round 2, 30 December 2026
+
+Rerun from the exact commits on Linux with Node 24, as an ordinary user with the Chromium sandbox on: 34 of 34 passed. The probes of round 1 passed again. Ten ways round the recorder's gate were tried (pop-up, new tab, embedded page, workers, beacon, form, websocket, peer connection); the foreign server received nothing.
+
+| Part | Commit | Decision |
+|---|---|---|
+| 1 documents | 2ffce5a3 | accepted, two points closed by the reviewer |
+| 2 recorder | a7698c61 | accepted, one point closed by the reviewer |
+| 3 graph-standin | df2612cd | accepted as a test tool |
+| 4 site-check | 4e934f21 | accepted, one point closed by the reviewer |
+| 5 injection-tests | 7e84c2d6 | accepted as a test tool |
+
+The licence notices are accepted as they are. Windows is not verified. Arabic wording has no native reader yet.
+
+**Closed on the integration side. No work needed now.** If you touch these parts again, bring the same into your source:
+1. Parts 1, 2 and 4: `TEST_DISABLE_SANDBOX` (and `TEST_LOOPBACK` in part 4) is read by the service itself, so a wrong setting would work there too. Test files should pass it as an extra function argument that the service never passes. Test: with both variables set, a stand-in browser is started without `--no-sandbox`.
+2. Part 1: PowerPoint table cells in Arabic lack `rtl="1"`, so a number followed by an Arabic word is shown in the wrong order. Set it on every cell and check it in the XML.
+3. Your container may allow the sandbox when Chromium runs as an ordinary user instead of root. That is how it worked here.
+
+Nothing else is open. Part 8 waits.
+
+---
+
+# Round 1 (done)
+
 Round 1, 30 December 2026. Every suite was rerun from the branch tip on Linux with Node 24 (part 6 with .NET SDK 10.0.401). Separate probes covered stop during a wait, repeated request, conflicting request, wrong token and a killed process.
 
 All corrections stay inside the original task. Work in this order: 3, 2, 1, 4, 5. Never weaken or skip an existing test. After each part, update its own report and state the new commit.
