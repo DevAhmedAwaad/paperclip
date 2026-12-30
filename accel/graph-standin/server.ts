@@ -18,6 +18,7 @@ const statuses: Record<number, string> = {
   401: "InvalidAuthenticationToken",
   403: "ErrorAccessDenied",
   404: "ErrorItemNotFound",
+  410: "syncStateNotFound",
   413: "RequestEntityTooLarge",
   429: "TooManyRequests",
   500: "InternalServerError",
@@ -37,6 +38,7 @@ export function fixture(now = Date.now) {
   const events = new Map<string, Meeting>();
   const changes: {
     folder: string;
+    receivedDateTime: string;
     item: Mail | { id: string; "@removed": { reason: string } };
   }[] = [];
   function save(bytes: Buffer, folder: string, id: string = randomUUID()) {
@@ -44,6 +46,7 @@ export function fixture(now = Date.now) {
     if (prev)
       changes.push({
         folder: prev.parentFolderId,
+        receivedDateTime: prev.receivedDateTime,
         item: { id, "@removed": { reason: "changed" } },
       });
     const { parents, ...metadata } = headers(bytes, now());
@@ -66,7 +69,7 @@ export function fixture(now = Date.now) {
     };
     raw.set(id, bytes);
     mail.set(id, item);
-    changes.push({ folder, item });
+    changes.push({ folder, item, receivedDateTime: item.receivedDateTime });
     return item;
   }
 
@@ -254,11 +257,26 @@ export function fixture(now = Date.now) {
         const folder = list[1]?.toLowerCase();
         const delta = !!list[2];
         if (delta && !folder) return fail(400);
+        const filter = query.get("$filter");
+        const match = /^receivedDateTime ge (\S+)$/.exec(filter ?? "");
+        const since = match ? Date.parse(match[1]) : -Infinity;
+        if (filter !== null && (!delta || !Number.isFinite(since))) return fail(400);
         const rows = delta
-          ? changes.filter((c) => c.folder === folder).map((c) => c.item)
+          ? changes.filter((c) => c.folder === folder && Date.parse(c.receivedDateTime) >= since).map((c) => c.item)
           : [...mail.values()].filter(
               (m) => !folder || m.parentFolderId === folder,
             );
+        return page(rows, delta);
+      }
+      function page(rows: unknown[], delta: boolean) {
+        const link = new URL("http://127.0.0.1:" + req.socket.localPort + path + url.search);
+        link.searchParams.delete("$skiptoken");
+        link.searchParams.delete("$deltatoken");
+        if (delta && fault === "expired") {
+          link.searchParams.set("$deltatoken", "");
+          res.setHeader("Location", link.href);
+          return fail(410);
+        }
         const offset = Number(
           query.get("$skiptoken") ?? query.get("$deltatoken") ?? 0,
         );
@@ -273,8 +291,6 @@ export function fixture(now = Date.now) {
         )
           return fail(400);
         const next = offset + top < rows.length;
-        const address = req.socket.address();
-        const link = new URL("http://127.0.0.1:" + address.port + path);
         link.searchParams.set("$top", String(top));
         link.searchParams.set(
           next ? "$skiptoken" : "$deltatoken",

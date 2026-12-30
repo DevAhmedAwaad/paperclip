@@ -284,3 +284,20 @@ test("junk is readable by id and isolated in list and delta", async t => {
   }
   assert.equal((await call("messages/missing")).status, 404);
 });
+
+test("inclusive mail filter survives paging and expired delta restart", async t => {
+  const { call } = await setup(t);
+  for (const day of [1, 2, 3])
+    await call("/_inbox", "Date: 0" + day + " May 2026 00:00:00 GMT\r\nSubject: دعوة\r\n\r\n");
+  const path = "mailFolders/inbox/messages/delta?$top=1&$filter=receivedDateTime ge 2026-05-02T00:00:00Z";
+  const first = await (await call(path)).json();
+  assert.match(first.value[0].receivedDateTime, /^2026-05-02/);
+  const last = await (await call(first["@odata.nextLink"])).json();
+  assert.match(last.value[0].receivedDateTime, /^2026-05-03/);
+  const gone = await call(last["@odata.deltaLink"], undefined, "expired");
+  assert.equal(gone.status, 410);
+  const restart = gone.headers.get("location")!;
+  assert.equal(new URL(restart).searchParams.get("$deltatoken"), "");
+  assert.deepEqual((await (await call(restart)).json()).value, first.value);
+  assert.equal((await call(path + "bad")).status, 400);
+});
