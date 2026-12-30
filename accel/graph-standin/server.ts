@@ -1,10 +1,12 @@
+import { headers } from "./mime.ts";
 import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
 type Stamp = { dateTime: string; timeZone: string };
 type Meeting = { id: string; start: Stamp; end: Stamp; subject: string };
-type Mail = {
+type Mail = Omit<ReturnType<typeof headers>, "parents"> & {
+  conversationId: string;
   id: string;
   parentFolderId: string;
   isDraft: boolean;
@@ -30,6 +32,7 @@ export function fixture(now = Date.now) {
   const trace: Trace[] = [];
   const tokens = new Map<string, { until: number; scopes: string[] }>();
   const mail = new Map<string, Mail>();
+  const conversations = new Map<string, string>();
   const raw = new Map<string, Buffer>();
   const events = new Map<string, Meeting>();
   const changes: {
@@ -43,15 +46,23 @@ export function fixture(now = Date.now) {
         folder: prev.parentFolderId,
         item: { id, "@removed": { reason: "changed" } },
       });
-    const subject =
-      /^Subject:[ \t]*(.*)$/im.exec(
-        bytes.toString().split(/\r?\n\r?\n/)[0],
-      )?.[1] ?? "";
+    const { parents, ...metadata } = headers(bytes, now());
+    const internetMessageId =
+      metadata.internetMessageId ||
+      prev?.internetMessageId ||
+      "<" + id + "@example.org>";
+    const conversationId =
+      prev?.conversationId ??
+      parents.map((p) => conversations.get(p)).find(Boolean) ??
+      randomUUID();
+    conversations.set(internetMessageId, conversationId);
     const item = {
       id,
       parentFolderId: folder,
       isDraft: folder === "drafts",
-      subject,
+      ...metadata,
+      internetMessageId,
+      conversationId,
     };
     raw.set(id, bytes);
     mail.set(id, item);
@@ -112,7 +123,19 @@ export function fixture(now = Date.now) {
         }
         chunks.push(chunk);
       }
-      const body = Buffer.concat(chunks).toString();
+      const bytes = Buffer.concat(chunks);
+      const body = bytes.toString();
+      if (post && path === "/_inbox") {
+        const mime = /\r?\n\r?\n/.test(body)
+          ? bytes
+          : Buffer.from(body, "base64");
+        if (
+          !/^[!-9;-~]+:/.test(mime.toString()) ||
+          !/\r?\n\r?\n/.test(mime.toString())
+        )
+          return fail(400);
+        return reply(201, save(mime, "inbox"));
+      }
       if (post && /^\/(?:[^/]+\/oauth2\/v2\.0\/)?token$/.test(path)) {
         const form = new URLSearchParams(body);
         const ttl = Number(form.get("expires_in") ?? 3600);
@@ -171,6 +194,10 @@ export function fixture(now = Date.now) {
             Buffer.from(
               [
                 "From: postmaster@example.org",
+                "To: " +
+                  (item.from?.emailAddress.address ?? "sender@example.org"),
+                "In-Reply-To: " + item.internetMessageId,
+                "MIME-Version: 1.0",
                 "Subject: Undeliverable: " + item.subject,
                 "Content-Type: multipart/report; report-type=delivery-status; boundary=report",
                 "",
@@ -183,9 +210,20 @@ export function fixture(now = Date.now) {
                 "",
                 "Reporting-MTA: dns; example.org",
                 "",
-                "Final-Recipient: rfc822; invalid@example.com",
+                "Final-Recipient: rfc822; " +
+                  (item.toRecipients[0]?.emailAddress.address ??
+                    "unknown@example.org"),
                 "Action: failed",
                 "Status: 5.1.1",
+                "",
+                "--report",
+                "Content-Type: text/rfc822-headers",
+                "",
+                "Message-ID: " + item.internetMessageId,
+                "To: " +
+                  item.toRecipients
+                    .map((r) => r.emailAddress.address)
+                    .join(", "),
                 "",
                 "--report--",
                 "",

@@ -205,7 +205,7 @@ test("a process kill discards fixture state and incomplete writes", async (t) =>
   for (let attempt = 0; attempt < 100; attempt++) {
     receipts = await (await fetch(base + "/_requests")).json();
     if (receipts.some((r: any) => r.path.endsWith("/sendMail"))) break;
-    await new Promise(resolve => setTimeout(resolve, 20));
+    await new Promise((resolve) => setTimeout(resolve, 20));
   }
   assert.ok(
     receipts.some((r: any) => r.path.endsWith("/sendMail") && !r.accepted),
@@ -218,4 +218,55 @@ test("a process kill discards fixture state and incomplete writes", async (t) =>
     headers: { authorization: "Bearer " + fresh.key },
   });
   assert.deepEqual((await result.json()).value, []);
+});
+
+test("incoming MIME and delivery report retain sent identity through delta", async (t) => {
+  const { call } = await setup(t);
+  const inbox = "mailFolders/inbox/messages";
+  const read = async (s: string) => (await call(s)).json();
+  let cursor = (await read(inbox + "/delta"))["@odata.deltaLink"];
+  const source =
+    "From: Sam <sam@example.org>\r\nTo: Lee <lee@example.com>, b@example.org\r\nMessage-ID: <m@example.org>\r\nSubject: Info\r\n\r\nHi";
+  assert.equal(
+    (await call("sendMail", Buffer.from(source).toString("base64"), "bounce"))
+      .status,
+    202,
+  );
+  const [sent] = (await read("mailFolders/sentitems/messages")).value;
+  assert.equal(sent.internetMessageId, "<m@example.org>");
+  assert.equal(sent.toRecipients.length, 2);
+  async function arrival() {
+    const delta = await read(cursor);
+    cursor = delta["@odata.deltaLink"];
+    assert.equal(delta.value.length, 1);
+    const item = delta.value[0];
+    assert.deepEqual((await read(inbox)).value.at(-1), item);
+    assert.ok(sent.conversationId);
+    assert.equal(item.conversationId, sent.conversationId);
+    return {
+      item,
+      raw: await (await call("messages/" + item.id + "/$value")).text(),
+    };
+  }
+  const bounce = await arrival();
+  assert.match(bounce.raw, /Final-Recipient: rfc822; lee@example.com/);
+  assert.match(
+    bounce.raw,
+    /text\/rfc822-headers\r\n\r\nMessage-ID: <m@example.org>/,
+  );
+  const word = "مرحبا"; // needs a native reader
+  for (const header of ["In-Reply-To", "References"]) {
+    const reply =
+      "From: Lee <lee@example.com>\r\nTo: sam@example.org\r\nDate: Wed, 30 Dec 2026 12:00:00 +0200\r\n" +
+      header +
+      ": <m@example.org>\r\nSubject: =?UTF-8?Q?Re=3A_?=\r\n =?UTF-8?B?" +
+      Buffer.from(word).toString("base64") +
+      "?=\r\n\r\nReply";
+    assert.equal((await call("/_inbox", reply)).status, 201);
+    const { item, raw } = await arrival();
+    assert.equal(raw, reply);
+    assert.equal(item.subject, "Re: " + word);
+    assert.equal(item.from.emailAddress.address, "lee@example.com");
+    assert.equal(item.receivedDateTime, "2026-12-30T10:00:00.000Z");
+  }
 });
