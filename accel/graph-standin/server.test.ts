@@ -315,3 +315,67 @@ test("limits persist across calls and time limits count down", async t => {
     assert.equal((await call("messages")).status, 200);
   }
 });
+
+const local = (hm: string) => ({ dateTime: "2027-03-14T" + hm + ":00", timeZone: "Eastern Standard Time" });
+const guest = "guest@example.org";
+const demo = {
+  subject: "عرض الساعة ١:٣٠", transactionId: "demo", isOnlineMeeting: true,
+  attendees: [{ emailAddress: { name: "منى", address: guest }, type: "required" }],
+  start: local("01:30"), end: local("03:30"),
+};
+const range = "?startDateTime=2027-03-14T06:00:00Z&endDateTime=2027-03-14T08:00:00Z";
+
+test("DST, multi-address occupancy, answers and calendar delta", async t => {
+  const { call } = await setup(t);
+  const json = async (path: string, data?: any) => (await call(path, data)).json();
+  const delta = "calendarView/delta" + range;
+  const cursor = (await json(delta))["@odata.deltaLink"];
+  assert.equal((await call("events", { ...demo, start: local("02:30") })).status, 400);
+  const item = await json("events", demo);
+  assert.match(item.onlineMeeting.joinUrl, /^https:\/\/meeting\.invalid\//);
+  assert.deepEqual(await json("events", demo), item);
+  assert.deepEqual((await json("calendarView" + range)).value, [item]);
+  assert.deepEqual((await json(cursor)).value, [item]);
+  const view = async () => (await json("calendar/getSchedule", {
+    schedules: [guest, "other@example.org"], startTime: local("01:00"), endTime: local("04:00"),
+  })).value.map((v: any) => v.availabilityView);
+  assert.deepEqual(await view(), ["0220", "0000"]);
+  const path = "events/" + item.id;
+  for (const response of ["accepted", "tentativelyAccepted", "declined", "tentativelyAccepted"]) {
+    const proposedNewTime = response.startsWith("tent") ? { start: local("04:00"), end: local("05:00") } : undefined;
+    const answer = await json("/_answer", { id: item.id, address: guest, response, proposedNewTime });
+    const person = (await json(path)).attendees[0];
+    assert.equal(person.status.response, response);
+    assert.deepEqual(person.proposedNewTime, proposedNewTime);
+    assert.equal(answer.message.parentFolderId, "inbox");
+    assert.match(answer.message.subject, /عرض/);
+    if (response === "declined") assert.equal((await view())[0], "0000");
+  }
+  assert.equal((await json("mailFolders/inbox/messages")).value.length, 4);
+  await call(path + "/cancel", {});
+  assert.ok((await json(cursor)).value.at(-1)["@removed"]);
+  assert.equal((await call(path)).status, 404);
+});
+
+test("calendar write faults bracket acceptance for each operation", async t => {
+  for (const fault of ["401", "403", "429", "slow", "cut-before", "cut-after"]) {
+    for (const op of ["create", "patch", "cancel", "answer"]) {
+      const { call } = await setup(t);
+      const id = op === "create" ? "" : (await (await call("events", demo)).json()).id;
+      const path = op === "create" ? "events" : op === "answer" ? "/_answer" :
+        "events/" + id + (op === "cancel" ? "/cancel" : "");
+      const data = op === "create" ? demo : op === "answer" ? { id, address: guest, response: "accepted" } : { subject: "غدا" };
+      const start = Date.now();
+      const request = call(path, data, fault, undefined, op === "patch" ? "PATCH" : "POST");
+      if (fault.startsWith("cut")) await assert.rejects(request);
+      else if (fault === "slow") {
+        assert.ok((await request).ok);
+        assert.ok(Date.now() - start >= 240);
+      } else assert.equal((await request).status, Number(fault));
+      const [e] = (await (await call("calendarView" + range)).json()).value;
+      const applied = fault === "slow" || fault === "cut-after";
+      assert.equal(op === "create" ? !!e : op === "cancel" ? !e :
+        op === "patch" ? e.subject === "غدا" : !!e.attendees[0].status, applied);
+    }
+  }
+});

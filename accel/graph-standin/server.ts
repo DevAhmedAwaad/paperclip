@@ -3,8 +3,7 @@ import { createServer } from "node:http";
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
-type Stamp = { dateTime: string; timeZone: string };
-type Meeting = { id: string; start: Stamp; end: Stamp; subject: string };
+import { calendar } from "./calendar.ts";
 type Mail = Omit<ReturnType<typeof headers>, "parents"> & {
   conversationId: string;
   id: string;
@@ -23,12 +22,6 @@ const statuses: Record<number, string> = {
   429: "TooManyRequests",
   500: "InternalServerError",
 };
-function when(value: Stamp) {
-  if (value?.timeZone !== "UTC" || typeof value.dateTime !== "string")
-    return NaN;
-  return Date.parse(value.dateTime.replace(/Z?$/, "Z"));
-}
-
 export function fixture(now = Date.now) {
   let remaining = 0, until = 0;
   const trace: Trace[] = [];
@@ -36,7 +29,7 @@ export function fixture(now = Date.now) {
   const mail = new Map<string, Mail>();
   const conversations = new Map<string, string>();
   const raw = new Map<string, Buffer>();
-  const events = new Map<string, Meeting>();
+  const handle = calendar(now, bytes => save(bytes, "inbox"));
   const changes: {
     folder: string;
     receivedDateTime: string;
@@ -169,6 +162,7 @@ export function fixture(now = Date.now) {
         if (remaining) remaining--;
         return fail(429);
       }
+      if (post && path === "/_answer") return handle("_answer", method, query, JSON.parse(body), reply, fail, page);
       const auth = tokens.get(
         /^Bearer (.+)$/.exec(req.headers.authorization ?? "")?.[1] ?? "",
       );
@@ -180,7 +174,7 @@ export function fixture(now = Date.now) {
       const schedule = route === "calendar/getSchedule";
       const required = send
         ? "Mail.Send"
-        : schedule || route.startsWith("events")
+        : schedule || route.startsWith("calendarView") || route.startsWith("events")
           ? "Calendars"
           : "Mail";
       if (
@@ -322,63 +316,7 @@ export function fixture(now = Date.now) {
         return reply(200, result);
       }
       const data = body ? JSON.parse(body) : {};
-      if (post && schedule) {
-        const start = when(data.startTime),
-          end = when(data.endTime);
-        const interval = Number(data.availabilityViewInterval ?? 30);
-        if (
-          !(end > start) ||
-          !Number.isInteger(interval) ||
-          interval < 5 ||
-          interval > 1440 ||
-          end - start > 62 * 86400000 ||
-          !Array.isArray(data.schedules) ||
-          data.schedules.length !== 1
-        )
-          return fail(400);
-        const overlaps = (e: Meeting, a: number, b: number) =>
-          when(e.start) < b && when(e.end) > a;
-        const busy = [...events.values()]
-          .filter((e) => overlaps(e, start, end))
-          .map((e) => ({ ...e, status: "busy" }));
-        let view = "";
-        const step = interval * 60000;
-        for (let t = start; t < end; t += step)
-          view += busy.some((e) => overlaps(e, t, Math.min(t + step, end)))
-            ? "2"
-            : "0";
-        return reply(200, {
-          value: [
-            {
-              scheduleId: data.schedules[0],
-              availabilityView: view,
-              scheduleItems: busy,
-            },
-          ],
-        });
-      }
-      const event = /^events\/([^/]+)(\/cancel)?$/.exec(route);
-      const old = event && events.get(event[1]);
-      if (event && !old) return fail(404);
-      if (old && post && event?.[2]) {
-        events.delete(old.id);
-        return reply(202);
-      }
-      if (
-        (post && route === "events") ||
-        (old && method === "PATCH" && !event?.[2])
-      ) {
-        const item = {
-          subject: "",
-          ...old,
-          ...data,
-          id: old?.id ?? randomUUID(),
-        };
-        if (!(when(item.end) > when(item.start))) return fail(400);
-        events.set(item.id, item);
-        return reply(old ? 200 : 201, item);
-      }
-      return fail(404);
+      return handle(route, method, query, data, reply, fail, page);
     } catch {
       return fail(400);
     }
