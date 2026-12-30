@@ -16,6 +16,7 @@ function normalized(text: string) {
       Buffer.from(s, "base64").toString(),
     )
     .normalize("NFKC")
+    .replace(/<!--|-->/g, "")
     .replace(/<[^>]*>|\p{Cf}|\s|\p{P}/gu, "")
     .toLowerCase();
 }
