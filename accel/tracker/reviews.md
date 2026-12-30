@@ -19,6 +19,9 @@ The licence notices are accepted as they are. Windows is not verified. Arabic wo
 2. Part 1: PowerPoint table cells in Arabic lack `rtl="1"`, so a number followed by an Arabic word is shown in the wrong order. Set it on every cell and check it in the XML.
 3. Your container may allow the sandbox when Chromium runs as an ordinary user instead of root. That is how it worked here.
 
+4. Parts 1, 2 and 4: a second start of a service on the same output folder clears the running job. Take an exclusive SQLite lock before the clean-up, so the second start fails. Test: start twice during a job, the first job still finishes.
+5. Part 2: an allowed host name may lead to a private or reserved address. Refuse those, and allow loopback only under its own names, as part 4 does.
+
 Nothing else is open. Part 8 waits.
 
 ---
