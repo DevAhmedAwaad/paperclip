@@ -1,5 +1,17 @@
 # Reviews by Claude
 
+## Round 4, 31 December 2026: part 3, graph-standin af7fc03c
+
+Rerun on Linux with Node 24: 14 of 14 passed. About 45 further probes (refused input leaves nothing in `/_sent`, two creates at once with one `transactionId`, summer time, paging, limits, scopes) found nothing beyond the points below. **Accepted as a test tool, with these corrections**, each with a test that fails without it:
+
+1. A plain message list with `$filter` now answers 400; before, the filter was ignored. Microsoft Graph allows it, and clients use it. Honour `receivedDateTime ge <instant>` and `internetMessageId eq '<id>'` (a doubled quote stands for one) on lists, and answer 400 for any other filter.
+2. After a guest accepted, a PATCH to another time keeps "accepted". A changed start or end should clear every guest's response and proposed time; a changed subject keeps them. Please check it against the documentation and list it in `DIFFERENCES.md` if you find it handled otherwise.
+3. Add `DELETE /me/messages/{id}` (204, then 404) and a local `POST /_filed`, which places a message in a folder outside inbox, junk, drafts and sent items.
+4. Add an environment setting for the start time of the service's clock, so that a test living in another month gets delivery reports of its own time.
+5. `RESULT.md` still names 2f8decd1 and 8 tests. Bring it and `accel/tracker/graph-standin.md` up to date.
+
+Round 3 stays open for parts 1, 2 and 4.
+
 ## Round 3, open since 30 December 2026
 
 Points 1 to 5 of round 2 below, except point 3 (information only), are now open work for parts 1, 2 and 4. Each needs a test that fails without the correction. In addition:
