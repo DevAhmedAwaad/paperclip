@@ -125,7 +125,7 @@ export function fixture(now = Date.now) {
       }
       const bytes = Buffer.concat(chunks);
       const body = bytes.toString();
-      if (post && path === "/_inbox") {
+      if (post && (path === "/_inbox" || path === "/_junk")) {
         const mime = /\r?\n\r?\n/.test(body)
           ? bytes
           : Buffer.from(body, "base64");
@@ -134,7 +134,7 @@ export function fixture(now = Date.now) {
           !/\r?\n\r?\n/.test(mime.toString())
         )
           return fail(400);
-        return reply(201, save(mime, "inbox"));
+        return reply(201, save(mime, path === "/_junk" ? "junkemail" : "inbox"));
       }
       if (post && /^\/(?:[^/]+\/oauth2\/v2\.0\/)?token$/.test(path)) {
         const form = new URLSearchParams(body);
@@ -232,6 +232,11 @@ export function fixture(now = Date.now) {
             "inbox",
           );
       }
+      const single = /^messages\/([^/]+)$/.exec(route);
+      if (get && single) {
+        const item = mail.get(single[1]);
+        return item ? reply(200, item) : fail(404);
+      }
       const action = /^messages\/([^/]+)\/(send|\$value)$/.exec(route);
       if (action) {
         const item = mail.get(action[1]);
@@ -242,7 +247,7 @@ export function fixture(now = Date.now) {
         return reply(202);
       }
       const list =
-        /^(?:mailFolders\/(inbox|drafts|sentitems)\/)?messages(\/delta)?$/i.exec(
+        /^(?:mailFolders\/(inbox|drafts|sentitems|junkemail)\/)?messages(\/delta)?$/i.exec(
           route,
         );
       if (get && list) {

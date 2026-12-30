@@ -270,3 +270,17 @@ test("incoming MIME and delivery report retain sent identity through delta", asy
     assert.equal(item.receivedDateTime, "2026-12-30T10:00:00.000Z");
   }
 });
+
+test("junk is readable by id and isolated in list and delta", async t => {
+  const { call } = await setup(t);
+  const item = await (await call("/_junk", body)).json();
+  assert.equal(item.parentFolderId, "junkemail");
+  assert.deepEqual(await (await call("messages/" + item.id)).json(), item);
+  for (const suffix of ["", "/delta"]) {
+    for (const folder of ["junkemail", "inbox"]) {
+      const page = await (await call("mailFolders/" + folder + "/messages" + suffix)).json();
+      assert.deepEqual(page.value, folder === "junkemail" ? [item] : []);
+    }
+  }
+  assert.equal((await call("messages/missing")).status, 404);
+});
