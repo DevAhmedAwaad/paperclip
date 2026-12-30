@@ -43,6 +43,7 @@ export function gate(
     const { address, family } = addresses[0];
     await check();
     return new Promise<{
+      location?: string;
       status: number;
       headers: Record<string, string>;
       body: Buffer;
@@ -67,7 +68,7 @@ export function gate(
           res.on("error", reject);
           res.on("end", () => {
             const status = res.statusCode || 500;
-            if (status >= 300 && status < 400) return reject(refuse());
+
             const headers: Record<string, string> = {};
             for (const k of [
               "content-type",
@@ -76,7 +77,12 @@ export function gate(
               "x-content-type-options",
             ])
               if (res.headers[k]) headers[k] = String(res.headers[k]);
-            resolve({ status, headers, body: Buffer.concat(chunks) });
+            resolve({
+              status,
+              location: res.headers.location,
+              headers,
+              body: Buffer.concat(chunks),
+            });
           });
         },
       );
@@ -84,34 +90,52 @@ export function gate(
       req.end();
     });
   }
-  async function request(raw: string, method = "GET") {
-    const u = new URL(raw);
+
+  // Robots retrieval is itself gated, but cannot depend on its own policy.
+  async function policy(origin: string) {
+    const url = new URL("/robots.txt", origin);
+    const result = await follow(url.href, "GET", true);
+    if (
+      ![200, 404, 410].includes(result.status) ||
+      result.headers["content-encoding"]
+    )
+      throw refuse();
+    return robots(
+      url.href,
+      result.status === 200 ? result.body.toString() : "",
+    );
+  }
+  async function follow(raw: string, method: string, isPolicy = false) {
+    let u = new URL(raw);
     try {
-      if (!allowed(u) || !["GET", "HEAD"].includes(method)) throw refuse();
-      if (!cache.has(u.origin)) {
-        const policy = new URL("/robots.txt", u);
-        cache.set(
-          u.origin,
-          send(policy, "GET").then((r) => {
-            if (
-              ![200, 404, 410].includes(r.status) ||
-              r.headers["content-encoding"]
-            )
-              throw refuse();
-            return robots(
-              policy.href,
-              r.status === 200 ? r.body.toString() : "",
-            );
-          }),
-        );
+      for (let hop = 0; ; hop++) {
+        if (hop > 5 || !allowed(u) || !["GET", "HEAD"].includes(method))
+          throw refuse();
+        if (!isPolicy) {
+          if (!cache.has(u.origin)) cache.set(u.origin, policy(u.origin));
+          const rules = await cache.get(u.origin);
+          if (rules?.isAllowed(u.href, "PageCheck") !== true) throw refuse();
+        }
+        const { status, headers, body, location } = await send(u, method);
+        if (status < 300 || status >= 400)
+          return { status, headers, body, finalUrl: u.href };
+        if (!location || ![301, 302, 303, 307, 308].includes(status))
+          throw refuse();
+        u = new URL(location, u);
       }
-      const rules = await cache.get(u.origin);
-      if (rules?.isAllowed(raw, "PageCheck") !== true) throw refuse();
-      return await send(u, method);
     } catch (e) {
       denied.add(u.hostname);
       throw e;
     }
   }
-  return { request, denied, allowed };
+  async function request(raw: string, method = "GET") {
+    const { status, headers, body } = await follow(raw, method);
+    return { status, headers, body };
+  }
+  return {
+    request,
+    document: (url: string) => follow(url, "GET"),
+    denied,
+    allowed,
+  };
 }

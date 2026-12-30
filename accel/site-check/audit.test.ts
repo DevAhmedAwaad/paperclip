@@ -122,3 +122,88 @@ test("visitor gate, robots, stop, 26 faults, clean pages and repeat runs", async
   assert.match(clean.pages[1].text, /١٢٣/);
   assert.ok(readFileSync(join(dir, "1-phone.png")).length > 100);
 });
+
+test("page isolation, safe redirects and stop between link checks", async (t) => {
+  process.env.TEST_LOOPBACK = "1";
+  let stopped = false,
+    second = 0,
+    foreign = 0;
+  const server = createServer((req, res) => {
+    const path = req.url!;
+    if (path === "/robots.txt")
+      return res.end("User-agent: *\nDisallow: /private");
+    if (path === "/down") return res.destroy();
+    if (path === "/first") {
+      setTimeout(() => (stopped = true), 40);
+      return res.end();
+    }
+    if (path === "/second") {
+      second++;
+      return res.end();
+    }
+    if (path === "/private") foreign++;
+    const targets = {
+      "/start": "/en",
+      "/denied": "/private",
+      "/other": "http://localhost:" + server.address().port + "/private",
+    };
+    const to =
+      targets[path] ??
+      (path.startsWith("/hop/")
+        ? Number(path.slice(5)) === 1
+          ? "/ar"
+          : "/hop/" + (Number(path.slice(5)) - 1)
+        : null);
+    if (to) {
+      res.writeHead(302, { location: to });
+      return res.end();
+    }
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.end(
+      path === "/links"
+        ? '<a href="/first">One</a><a href="/second">Two</a>'
+        : fixture(path.slice(1), false),
+    );
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = "http://127.0.0.1:" + server.address().port;
+  const dir = mkdtempSync(join(tmpdir(), "partial-"));
+  t.after(() => {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const signal = new AbortController().signal;
+  const check = async () => {
+    if (stopped) throw Error("stopped");
+  };
+  const hosts = ["127.0.0.1"];
+  const g = gate(hosts, check, signal);
+  for (const path of ["/denied", "/other", "/hop/6"])
+    await assert.rejects(g.request(base + path));
+  assert.equal(foreign, 0);
+  const run = (paths: string[]) =>
+    audit(
+      {
+        pages: paths.map((p) => base + p),
+        allowedHosts: hosts,
+        maxPages: 3,
+        delayMs: 300,
+      },
+      dir,
+      check,
+      signal,
+    );
+  await run(["/start", "/down", "/hop/5"]);
+  const report = JSON.parse(readFileSync(join(dir, "report.json"), "utf8"));
+  assert.deepEqual(
+    report.pages.map((p) => p.lang ?? "missing"),
+    ["en", "missing", "ar"],
+  );
+  assert.equal(report.pages[0].finalUrl, base + "/en");
+  assert.deepEqual(
+    report.findings.map((f) => [f.page, f.rule]),
+    [[base + "/down", "unavailable"]],
+  );
+  await assert.rejects(run(["/links"]), /stopped/);
+  assert.equal(second, 0);
+});

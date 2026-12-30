@@ -23,7 +23,10 @@ async function speed(
   const browser = await puppeteer.launch({
     executablePath: path,
     pipe: true,
-    args: process.env.TEST_LOOPBACK === "1" ? [...args, "--no-sandbox"] : args,
+    args:
+      process.env.TEST_DISABLE_SANDBOX === "1"
+        ? [...args, "--no-sandbox"]
+        : args,
   });
   const close = () => void browser.close().catch(() => {});
   signal.addEventListener("abort", close);
@@ -99,8 +102,34 @@ export async function audit(
   for (const [index, url] of pages.entries()) {
     if (index) await wait(delayMs, null, { signal });
     await check();
+    function unavailable(status: number) {
+      reports.push({ url, unavailable: true });
+      findings.push({
+        id: index + "-" + findings.length,
+        page: url,
+        severity: "error",
+        rule: "unavailable",
+        evidence: status,
+        suggestion: "Check the URL, access policy and server availability.",
+      });
+    }
+    let documentResponse;
+    try {
+      documentResponse = await g.document(url);
+    } catch {
+      signal.throwIfAborted();
+      await check();
+      unavailable(0);
+      continue;
+    }
+    const { finalUrl, status, headers, body } = documentResponse;
+    if (status >= 400) {
+      unavailable(status);
+      continue;
+    }
+    await check();
     const browser = await chromium.launch({
-      chromiumSandbox: process.env.TEST_LOOPBACK !== "1",
+      chromiumSandbox: process.env.TEST_DISABLE_SANDBOX !== "1",
       args,
       executablePath: path,
     });
@@ -113,10 +142,18 @@ export async function audit(
         viewport: { width: 1440, height: 900 },
       });
       await context.routeWebSocket("**/*", (ws) => void ws.close());
+      let first = true;
       await context.route("**/*", async (route) => {
         try {
           const r = route.request();
-          await route.fulfill(await g.request(r.url(), r.method()));
+          if (
+            first &&
+            r.isNavigationRequest() &&
+            r.url().split("#")[0] === finalUrl.split("#")[0]
+          ) {
+            first = false;
+            await route.fulfill({ status, headers, body });
+          } else await route.fulfill(await g.request(r.url(), r.method()));
         } catch {
           await route.abort().catch(() => {});
         }
@@ -124,9 +161,12 @@ export async function audit(
       const page = await context.newPage();
       let response;
       try {
-        response = await page.goto(url);
+        response = await page.goto(finalUrl);
       } catch {
-        throw new Fail("INVALID Page unavailable or refused.");
+        signal.throwIfAborted();
+        await check();
+        unavailable(0);
+        continue;
       }
       const data = await page.evaluate(() => ({
         lang: document.documentElement.lang,
@@ -218,13 +258,21 @@ export async function audit(
             node.target.join(" "),
             v.impact || "warning",
           );
+      let previousLink = false;
       for (const link of data.links
         .filter((s) => URL.canParse(s) && g.allowed(new URL(s)))
         .slice(0, 50)) {
+        if (previousLink) {
+          await wait(delayMs, null, { signal });
+          await check();
+        }
+        previousLink = true;
         try {
           const r = await g.request(link, "HEAD");
           if (r.status >= 400) add("broken-link", r.status, "Check " + link);
         } catch {
+          signal.throwIfAborted();
+          await check();
           add("refused-link", link, "Verify destination and access policy.");
         }
       }
@@ -238,13 +286,26 @@ export async function audit(
           animations: "disabled",
         });
       }
-      reports.push({ url, ...data });
+      reports.push({ url, finalUrl, ...data });
     } finally {
       signal.removeEventListener("abort", close);
       await browser.close();
     }
     await check();
-    reports[index].speed = await speed(url, g, signal, path);
+    try {
+      reports[index].speed = await speed(finalUrl, g, signal, path);
+    } catch {
+      signal.throwIfAborted();
+      await check();
+      findings.push({
+        id: index + "-" + findings.length,
+        page: url,
+        severity: "warning",
+        rule: "speed-unavailable",
+        evidence: 0,
+        suggestion: "Retry the paint measurement.",
+      });
+    }
   }
   writeFileSync(
     join(dir, "report.json"),

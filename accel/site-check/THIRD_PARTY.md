@@ -1,5 +1,9 @@
 # Unmodified npm packages
 
+## Distribution notices
+
+Include this file with every copy, including partial distributions. Playwright 1.66.1 and Playwright Core 1.66.1 bundle minimatch 11.0.10 and @isaacs/nonrecursive-glob-match 1.1.0. Blue Oak Model License 1.0.0 permits commercial use and requires the licence text or its link for every recipient, including for modified copies. The complete notices below are retained from the package sidecars.
+
 Sources use the exact tarballs and integrity hashes in package-lock.json. No install scripts. Browser supplied separately.
 
 - node_modules/@axe-core/playwright 4.14.1 MPL-2.0 https://registry.npmjs.org/@axe-core/playwright/-/playwright-4.14.1.tgz
