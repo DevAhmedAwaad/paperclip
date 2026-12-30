@@ -1,6 +1,12 @@
 # Sources and notices
 
-All npm paths, versions, integrity values and tarball URLs are in package-lock.json. JSZip is used under MIT. No install scripts. The mandatory pako dependency includes Zlib code outside the distribution allowlist. The Playwright Core utilsBundle.js.LICENSE also identifies Blue Oak code. Keep this demonstration isolated.
+## Distribution notices
+
+Include this file with every copy, including partial distributions. Playwright 1.66.1 and Playwright Core 1.66.1 bundle minimatch 11.0.10 and @isaacs/nonrecursive-glob-match 1.1.0. Blue Oak Model License 1.0.0 permits commercial use and requires the licence text or its link for every recipient, including for modified copies. The complete notices below are retained from the package sidecars.
+
+Zlib permits commercial use. Preserve the original source notices, credit the original authors accurately and mark any altered source versions plainly. No source changes to pako.
+
+All npm paths, versions, integrity values and tarball URLs are in package-lock.json. JSZip is used under MIT. No install scripts. JSZip depends on unmodified pako 1.0.11 (MIT and Zlib).
 
 Schema checks in test/office are the unchanged, identical trees at skills/docx/scripts/office and skills/pptx/scripts/office from https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070 . Both directories carry Apache-2.0 via the parent LICENSE.txt. No upstream test files in either tree.
 
@@ -4027,7 +4033,7 @@ exhaustive, and do not form part of our licenses.
      such as asking that all changes be marked or described.
      Although not required by our licenses, you are encouraged to
      respect those requests where reasonable. More_considerations
-     for the public:
+     for the public: 
 	wiki.creativecommons.org/Considerations_for_licensees
 
 =======================================================================
@@ -4376,7 +4382,7 @@ END OF caniuse-lite@1.0.30001810 NOTICES AND INFORMATION
 
 %% convert-source-map@2.0.0 NOTICES AND INFORMATION BEGIN HERE
 =========================================
-Copyright 2013 Thorsten Lorenz.
+Copyright 2013 Thorsten Lorenz. 
 All rights reserved.
 
 Permission is hereby granted, free of charge, to any person
@@ -6337,19 +6343,19 @@ END OF isexe@2.0.0 NOTICES AND INFORMATION
 =========================================
 Copyright (c) 2014, Eugene Ware
 All rights reserved.
-
+  
 Redistribution and use in source and binary forms, with or without
-modification, are permitted provided that the following conditions are met:
+modification, are permitted provided that the following conditions are met:  
 
 1. Redistributions of source code must retain the above copyright
-   notice, this list of conditions and the following disclaimer.
+   notice, this list of conditions and the following disclaimer.  
 2. Redistributions in binary form must reproduce the above copyright
    notice, this list of conditions and the following disclaimer in the
-   documentation and/or other materials provided with the distribution.
+   documentation and/or other materials provided with the distribution.  
 3. Neither the name of Eugene Ware nor the names of its contributors
    may be used to endorse or promote products derived from this software
-   without specific prior written permission.
-
+   without specific prior written permission.  
+  
 THIS SOFTWARE IS PROVIDED BY EUGENE WARE ''AS IS'' AND ANY
 EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
 WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
@@ -6589,7 +6595,7 @@ END OF pend@1.2.0 NOTICES AND INFORMATION
 =========================================
 MIT License
 
-Copyright (c) 2019
+Copyright (c) 2019 
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -7300,7 +7306,7 @@ the following conditions:
     Neither the names of Mozilla,
     nor the names of its contributors may be used to endorse
     or promote products derived from this Software without specific prior
-    written permission.
+    written permission. 
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
 OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF

@@ -1,6 +1,6 @@
 # Document demonstration
 
-Do not distribute this demonstration. See the licensing blocker in RESULT.md. Every Arabic example needs a native reader.
+Preserve THIRD_PARTY.md with every copy. Chromium sandboxing defaults on. TEST_DISABLE_SANDBOX=1 is reserved for isolated tests. Every Arabic example needs a native reader.
 
 Install in this directory on Node 24 with `npm ci --workspaces=false`. Install Chromium separately and set CHROMIUM_PATH to its executable, or preinstall Playwright's pinned browser. Use local Noto Sans and Noto Sans Arabic fonts when opening Office files. PDF embeds font subsets.
 
@@ -11,3 +11,5 @@ GET /health returns `{"ok":true}`. POST /v1/documents takes the example in opena
 A title starts a slide in presentation mode. Other kinds fit one portrait page. Send strings for prose, arrays of strings for lists, rectangular string matrices for tables and PNG or JPEG data URLs for images or logo. Use separate blocks for separate paragraphs. The 12 MiB total, 120 second deadline, 24 blocks, 2048 UTF-16 units per line, 10 rows, 5 columns and 8 megapixel raster ceilings are independent of the measured page fit. Only the PDF layout is measured. Editors can reflow Office output.
 
 Tests require Python 3.12 with defusedxml 0.7.1 and lxml 6.0.2 installed separately, plus pdftotext on PATH. Set PYTHON to override the Python executable. Run `npm test` offline. PREVIEWS=1 also needs pdftoppm and regenerates the six example pictures from the PDFs. Keep these tools outside the service distribution.
+
+Use OFFICE_PREVIEWS=1 with LibreOffice (soffice) and pdftoppm on PATH to regenerate examples/office-*.png during tests. The other six PNGs are direct PDF previews. All Arabic needs a native reader.

@@ -56,7 +56,7 @@ export async function render(job:Job,dir:string,check:()=>Promise<void>,signal:A
   const wide=kind==='presentation', rtl=language==='ar'
   const width=wide?1280:794, height=wide?720:1123
   await check()
-  const browser=await chromium.launch({args:['--host-resolver-rules=MAP * ~NOTFOUND'],executablePath:process.env.CHROMIUM_PATH})
+  const browser=await chromium.launch({chromiumSandbox:process.env.TEST_DISABLE_SANDBOX!=='1',args:['--host-resolver-rules=MAP * ~NOTFOUND'],executablePath:process.env.CHROMIUM_PATH})
   const close=()=>browser.close().catch(()=>{})
   signal.addEventListener('abort',close,{once:true})
   try {
@@ -138,6 +138,7 @@ export async function render(job:Job,dir:string,check:()=>Promise<void>,signal:A
     const {items,logo}=result
     await check()
     if(formats.includes('pdf'))await page.pdf({path:join(dir,'document.pdf'),printBackground:true,preferCSSPageSize:true})
+    const accent=brand.colors[0].slice(1).toUpperCase()
     if(formats.includes('pptx')){
       const ppt=new Pptx()
       ppt.layout='LAYOUT_WIDE'
@@ -147,25 +148,38 @@ export async function render(job:Job,dir:string,check:()=>Promise<void>,signal:A
         if(!i || page!==items![i-1].page){
           slide=ppt.addSlide()
           slide.addShape(ppt.ShapeType.rect,{x:0,y:0,w:width/96,h:.125,fill:{color:brand.colors[0].slice(1)},line:{transparency:100}})
-          slide.addText(brand.name,{...base,x:1.25,y:.45,w:10.83,h:.6,fontSize:18,bold:true})
+          slide.addText(brand.name,{...base,x:logo?1.25:64/96,y:.45,w:logo?10.83:(width-128)/96,h:.6,fontSize:18,bold:true})
           if(logo) slide.addImage({...logo,x:rtl?12:.65,y:.5,w:logo.w/96,h:logo.h/96})
         }
         const {type,content}=blocks[i]
         const pos={x:64/96,y:y/96,w:(width-128)/96,h:h/96}
         if(img)slide!.addImage({...img,x:(rtl?width-64-img.w:64)/96,y:y/96,w:img.w/96,h:img.h/96})
-        else if(type==='table')slide!.addTable((content as string[][]).map(r=>rtl?[...r].reverse():r),
+        else if(type==='table')slide!.addTable((content as string[][]).map((r,index)=>
+          (rtl?[...r].reverse():r).map(text=>({text,options:index?{}:{fill:{color:'E4F0F3'},bold:true}}))),
           {...base,...pos,fontSize:17,autoPage:false,border:{pt:.5,color:'A9BCCA'}})
-        else slide!.addText(Array.isArray(content)?content.map(x=>'• '+x).join('\n'):content,
-          {...base,...pos,fontSize:type==='title'?32:18,bold:type==='title'||type==='call_to_action'})
+        else {
+          const quote=type==='quote',cta=type==='call_to_action'
+          if(quote)slide!.addShape(ppt.ShapeType.rect,{
+            ...pos,x:rtl?pos.x+pos.w-5/96:pos.x,w:5/96,fill:{color:accent},line:{transparency:100}})
+          slide!.addText(Array.isArray(content)?content.map(x=>'• '+x).join('\n'):content,
+          {...base,...pos,fontSize:type==='title'?32:18,bold:type==='title'||cta,
+            ...(cta?{fill:{color:'142D40'},color:'FFFFFF',margin:[12,12,0,0]}:{}),
+            ...(quote?{margin:rtl?[0,18,0,0]:[18,0,0,0]}:{})})
+        }
       }
       await office(await ppt.write({outputType:'nodebuffer'}) as Buffer,join(dir,'document.pptx'))
     }
     if(formats.includes('docx')){
       const picture=(img:any)=>new ImageRun({type:'png',data:Buffer.from(img.data.split(',')[1],'base64'),transformation:{width:img.w,height:img.h}})
       function paragraph(text:string,type='',img?:any){
-        const size=type==='title'?44:25,bold=['title','brand','call_to_action'].includes(type)
-        return new Paragraph({bidirectional:rtl,spacing:{after:190},children:[
-          new TextRun({text,bold,boldComplexScript:bold,color:'142D40',size,sizeComplexScript:size,
+        const size=type==='title'?44:25,bold=['title','brand','call_to_action','heading'].includes(type)
+        const cta=type==='call_to_action',quote=type==='quote'
+        const edge={style:'single' as const,size:26,space:10,color:accent}
+        return new Paragraph({bidirectional:rtl,spacing:{after:190,...(cta?{before:150,line:520}:{})},
+          ...(cta?{shading:{type:'clear' as const,fill:'142D40'},alignment:'center' as const}:{}),
+          ...(quote?{border:rtl?{right:edge}:{left:edge}}:{}),
+          ...(type==='brand'?{border:{bottom:edge}}:{}),children:[
+          new TextRun({text,bold,boldComplexScript:bold,color:cta?'FFFFFF':type==='brand'?accent:'142D40',size,sizeComplexScript:size,
             font:{ascii:'Noto Sans',hAnsi:'Noto Sans',cs:'Noto Sans Arabic'},rightToLeft:rtl}),
           ...(img?[picture(img)]:[])]})
       }
@@ -173,8 +187,8 @@ export async function render(job:Job,dir:string,check:()=>Promise<void>,signal:A
       for(const {i,img} of items!){
         const {content,type}=blocks[i]
         if(type==='table')children.push(new Table({width:{size:100,type:WidthType.PERCENTAGE},
-          rows:(content as string[][]).map(row=>new TableRow({children:(rtl?[...row].reverse():row).map(c=>
-            new TableCell({children:[paragraph(c)]}))}))}))
+          rows:(content as string[][]).map((row,index)=>new TableRow({children:(rtl?[...row].reverse():row).map(c=>
+            new TableCell({...(index?{}:{shading:{fill:'E4F0F3',type:'clear' as const}}),children:[paragraph(c,index?'':'heading')]}))}))}))
         else if(type==='list')for(const s of content)children.push(paragraph('• '+s))
         else children.push(paragraph(img?'':content as string,type,img))
       }

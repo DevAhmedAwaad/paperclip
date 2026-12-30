@@ -1,3 +1,4 @@
+import {pathToFileURL} from 'node:url'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs'
@@ -19,6 +20,11 @@ for(const kind of ['one_page','presentation','offer_letter'])for(const lang of [
     await run(job,dir)
     const ext=job.formats[0]
     const file=join(dir,'document.'+ext)
+    if(process.env.OFFICE_PREVIEWS==='1'){
+      const out=join(dir,'converted')
+      execFileSync('soffice',['-env:UserInstallation='+pathToFileURL(join(dir,'profile')).href,'--headless','--convert-to','pdf','--outdir',out,file])
+      execFileSync('pdftoppm',['-png','-r','96',join(out,'document.pdf'),'examples/office-'+kind+'-'+lang])
+    }
     const xml=await JSZip.loadAsync(readFileSync(file))
     const native=await xml.file(ext==='docx'?'word/document.xml':'ppt/slides/slide1.xml')!.async('string')
     assert.ok(!native.includes('TargetMode="External"'))
@@ -57,3 +63,40 @@ test('embedded PNG, literal markup and two-slide manifest',async t=>{
   assert.ok(xml.file(/^ppt\/media\/.*\.png$/).length>0)
   execFileSync(process.env.PYTHON||'python',['-B','test/office/validate.py',join(dir,'document.pptx')])
 })
+
+for(const language of ['en','ar'])for(const kind of ['one_page','presentation']){
+ test('native styling '+kind+' '+language,async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'style-'))
+  t.after(()=>rmSync(dir,{recursive:true,force:true}))
+  const job=example(kind,language)
+  job.blocks[2]={type:'quote',content:language==='ar'?'شكرا.':'Thank you.',factIds:[]} // needs a native reader
+  await run(job,dir)
+  const ext=job.formats[0],file=join(dir,'document.'+ext)
+  const zip=await JSZip.loadAsync(readFileSync(file))
+  const rtl=language==='ar'
+  if(ext==='pptx'){
+    const x=await zip.file('ppt/slides/slide1.xml')!.async('string')
+    const shapes=x.match(/<p:sp>.*?<\/p:sp>/gs)!
+    const cta=shapes.find(s=>s.includes(String(job.blocks.at(-1)!.content)))!
+    assert.match(cta,/<p:spPr>.*?<a:solidFill><a:srgbClr val="142D40"/s)
+    const header=x.match(/<a:tr .*?<\/a:tr>/s)![0]
+    assert.match(header,/val="E4F0F3"/);assert.match(header,/ b="1"/)
+    const edge=shapes.find(s=>s.includes('cx="47625"'))!
+    assert.match(edge,/val="00786B"/)
+    const bounds=(s:string)=>s.match(/<a:off x="(\d+)".*?<a:ext cx="(\d+)"/s)!.slice(1).map(Number)
+    const brand=shapes.find(s=>s.includes(job.brand.name))!
+    const title=shapes.find(s=>s.includes(String(job.blocks[0].content)))!
+    assert.deepEqual(bounds(brand),bounds(title))
+    const [left,width]=bounds(title)
+    assert.equal(bounds(edge)[0],rtl?left+width-47625:left)
+  }else{
+    const x=await zip.file('word/document.xml')!.async('string')
+    const h=x.match(/<w:tr>.*?<\/w:tr>/s)![0]
+    assert.match(h,/w:fill="E4F0F3"/);assert.match(h,/<w:b\/>/);assert.match(h,/<w:bCs\/>/)
+    assert.match(x,/<w:shd [^>]*w:fill="142D40"/)
+    assert.match(x,/<w:bottom [^>]*w:color="00786B"/)
+    assert.match(x,new RegExp('<w:'+(rtl?'right':'left')+' [^>]*w:color="00786B"'))
+  }
+  execFileSync(process.env.PYTHON||'python',['-B','test/office/validate.py',file])
+ })
+}
