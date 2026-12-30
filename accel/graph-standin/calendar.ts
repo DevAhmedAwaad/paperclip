@@ -47,6 +47,10 @@ const overlaps = (e: Meeting | undefined, start: number, end: number) =>
   e && when(e.start) < end && when(e.end) > start;
 
 export function calendar(now: () => number, receive: (mime: Buffer) => unknown) {
+  const sent: { type: string; eventId: string; recipients: string[]; event: Meeting }[] = [];
+  function log(type: string, event: Meeting, recipients = event.attendees.map(address)) {
+    if (recipients.length) sent.push({ type, eventId: event.id, recipients, event });
+  }
   const events = new Map<string, Meeting>();
   const transactions = new Map<string, Meeting>();
   const history: { before?: Meeting; after?: Meeting }[] = [];
@@ -61,6 +65,7 @@ export function calendar(now: () => number, receive: (mime: Buffer) => unknown) 
     fail: (status: number) => unknown,
     page: (rows: unknown[], delta: boolean) => unknown,
   ) {
+    if (route === "_sent" && method === "GET") return reply(200, sent);
     if (method === "GET" && ["calendarView", "calendarView/delta"].includes(route)) {
       const start = Date.parse(query.get("startDateTime") ?? "");
       const end = Date.parse(query.get("endDateTime") ?? "");
@@ -119,6 +124,7 @@ export function calendar(now: () => number, receive: (mime: Buffer) => unknown) 
     }
     if (old && method === "GET" && !match?.[2]) return reply(200, old);
     if (old && method === "POST" && match?.[2]) {
+      log("cancellation", old);
       store(old);
       return reply(202);
     }
@@ -135,6 +141,11 @@ export function calendar(now: () => number, receive: (mime: Buffer) => unknown) 
         item.onlineMeetingProvider = "teamsForBusiness";
         item.onlineMeeting = { joinUrl: "https://meeting.invalid/" + item.id };
       }
+      const current = new Set<string>(item.attendees.map(address));
+      const previous = new Set(old?.attendees.map(address));
+      if (old) log("cancellation", old, [...previous].filter(a => !current.has(a)));
+      log("invitation", item, [...current].filter(a => !previous.has(a)));
+      log("change", item, [...current].filter(a => previous.has(a)));
       store(old, item);
       if (!old && key) transactions.set(key, item);
       return reply(old ? 200 : 201, item);

@@ -110,6 +110,7 @@ export function fixture(now = Date.now) {
       if (typeof fault === "string" && /^(401|403|429|5\d\d)$/.test(fault))
         return fail(+fault);
       if (get && path === "/_requests") return reply(200, trace);
+      if (get && path === "/_sent") return handle("_sent", method, query, {}, reply, fail, page);
 
       let size = 0;
       const chunks: Buffer[] = [];

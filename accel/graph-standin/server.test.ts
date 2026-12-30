@@ -379,3 +379,19 @@ test("calendar write faults bracket acceptance for each operation", async t => {
     }
   }
 });
+
+test("outbound ledger counts accepted writes exactly once", async t => {
+  const { call } = await setup(t);
+  const sent = async () => (await call("/_sent")).json();
+  await assert.rejects(call("events", demo, "cut-before"));
+  assert.deepEqual(await sent(), []);
+  await assert.rejects(call("events", demo, "cut-after"));
+  const event = await (await call("events", demo)).json();
+  const path = "events/" + event.id;
+  await call(path, { subject: "تعديل" }, "", undefined, "PATCH");
+  await call(path + "/cancel", {});
+  const rows = await sent();
+  assert.deepEqual(rows.map((r: any) => r.type), ["invitation", "change", "cancellation"]);
+  assert.equal(rows[0].event.subject, demo.subject);
+  assert.deepEqual(rows[0].recipients, [guest]);
+});
