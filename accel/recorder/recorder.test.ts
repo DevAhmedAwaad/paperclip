@@ -56,6 +56,7 @@ test("two directions, masked pixels, pointer, blocked host, repeatability and va
   const first = await checks();
   assert.deepEqual(await checks(), first);
   const browser = await chromium.launch({
+    chromiumSandbox: process.env.TEST_DISABLE_SANDBOX !== "1",
     executablePath: process.env.CHROMIUM_PATH,
   });
   try {
@@ -99,4 +100,85 @@ test("two directions, masked pixels, pointer, blocked host, repeatability and va
   }
   await run(steps, "en");
   assert.equal(foreign, 0);
+});
+
+test("session stays on origin, redirected requests check stop and limits", async (t) => {
+  let stop = false,
+    mode = "session";
+  const seen: any[] = [];
+  const server = createServer((req, res) => {
+    seen.push([req.url, req.headers.cookie, req.headers.authorization]);
+    const redirect = (location: string) => {
+      res.writeHead(302, { location });
+      res.end();
+    };
+    if (req.url === "/start") {
+      res.setHeader("Set-Cookie", "demo=only; Path=/; HttpOnly");
+      return redirect("/home");
+    }
+    if (req.url === "/home") {
+      res.setHeader("Content-Type", "text/html");
+      return res.end(
+        `<button id="next" onclick="fetch('/api',{headers:{Authorization:'Bearer mock'}})">Next</button>`,
+      );
+    }
+    if (req.url === "/api") {
+      if (mode === "stop") stop = true;
+      return redirect("http://localhost:" + server.address().port + "/other");
+    }
+    if (req.url?.startsWith("/chain/")) {
+      const n = Number(req.url.split("/").pop());
+      if (n > 0) return redirect("/chain/" + (n - 1));
+    }
+    res.end("ok");
+  }).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const dir = mkdtempSync(join(tmpdir(), "session-"));
+  t.after(() => {
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  });
+  const run = (path = "/start", hosts = ["127.0.0.1", "localhost"]) =>
+    record(
+      {
+        startUrl: "http://127.0.0.1:" + server.address().port + path,
+        allowedHosts: hosts,
+        steps:
+          path === "/start"
+            ? [
+                { do: "click", target: "#next" },
+                { do: "wait", ms: 300 },
+              ]
+            : [],
+      },
+      dir,
+      async () => {
+        if (stop) throw Error("stopped");
+      },
+      new AbortController().signal,
+    );
+  await run();
+  assert.deepEqual(
+    seen.find((r) => r[0] === "/home"),
+    ["/home", "demo=only", undefined],
+  );
+  assert.deepEqual(
+    seen.find((r) => r[0] === "/api"),
+    ["/api", "demo=only", "Bearer mock"],
+  );
+  assert.deepEqual(
+    seen.find((r) => r[0] === "/other"),
+    ["/other", undefined, undefined],
+  );
+  seen.length = 0;
+  assert.deepEqual(await run("/start", ["127.0.0.1"]), ["BLOCKED localhost"]);
+  assert.equal(seen[0][1], undefined);
+  assert.ok(!seen.some((r) => r[0] === "/other"));
+  await run("/chain/5");
+  seen.length = 0;
+  await assert.rejects(run("/chain/6"));
+  assert.ok(!seen.some((r) => r[0] === "/chain/0"));
+  mode = "stop";
+  await assert.rejects(run(), /stopped/);
+  assert.ok(!seen.some((r) => r[0] === "/other"));
 });

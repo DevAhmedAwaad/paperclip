@@ -60,6 +60,7 @@ export async function record(
       throw invalid;
   }
   const browser = await chromium.launch({
+    chromiumSandbox: process.env.TEST_DISABLE_SANDBOX !== "1",
     executablePath: process.env.CHROMIUM_PATH,
     proxy: { server: "http://127.0.0.1:1", bypass: "<-loopback>" },
     args: [
@@ -85,29 +86,73 @@ export async function record(
       blocked.add(new URL(socket.url()).hostname);
       void socket.close();
     });
-    await context.route("**/*", async (route) => {
+    // Intercept each hop independently. Chromium owns redirect resolution,
+    // method changes, Set-Cookie parsing and the temporary cookie store.
+    const page = await context.newPage();
+    const cdp = await context.newCDPSession(page);
+    const hops = new Map<string, number>();
+    await cdp.send("Fetch.enable", {
+      patterns: [{ urlPattern: "*", requestStage: "Request" }],
+    });
+    cdp.on("Fetch.requestPaused", async (event) => {
+      const { requestId, request: r, redirectedRequestId } = event;
+      const abort = () =>
+        cdp
+          .send("Fetch.failRequest", {
+            requestId,
+            errorReason: "BlockedByClient",
+          })
+          .catch(() => {});
       try {
-        const r = route.request(),
-          u = new URL(r.url());
+        const u = new URL(r.url);
+        const depth = redirectedRequestId
+          ? (hops.get(redirectedRequestId) ?? 5) + 1
+          : 0;
         if (
           !allowed(u) ||
           ++count > 200 ||
-          !["GET", "HEAD", "POST"].includes(r.method())
+          depth > 5 ||
+          !["GET", "HEAD", "POST"].includes(r.method)
         ) {
           blocked.add(u.hostname);
-          return await route.abort();
+          await abort();
+          return;
         }
-        const { address } = await lookup(u.hostname.replace(/^\[|\]$/g, ""));
-        const headers: any = {};
-        for (const k of ["content-type", "accept", "cookie"])
-          if (r.headers()[k]) headers[k] = r.headers()[k];
+        const { address } = await lookup(u.hostname.replace(/^\[|\]$/g, ""), {
+          family: u.hostname === "localhost" ? 4 : 0,
+        });
+        const headers: Record<string, string> = {};
+        const origin =
+          page.url() === "about:blank"
+            ? new URL(startUrl).origin
+            : new URL(page.url()).origin;
+        for (const [k, v] of Object.entries(r.headers)) {
+          const name = k.toLowerCase();
+          if (
+            ["content-type", "accept"].includes(name) ||
+            (name === "authorization" && origin === u.origin)
+          )
+            headers[name] = v;
+        }
+        const cookies = (await context.cookies(u.href)).filter(
+          (c) => c.domain === u.hostname,
+        );
+        if (cookies.length)
+          headers.cookie = cookies
+            .map((c) => c.name + "=" + c.value)
+            .join("; ");
         await check();
-        const response: any = await new Promise((resolve, reject) => {
+        const response = await new Promise<{
+          status: number;
+          headers: http.IncomingHttpHeaders;
+          body: Buffer;
+        }>((resolve, reject) => {
           const req = (u.protocol === "https:" ? https : http).request(
             u,
             {
+              agent: false,
               signal,
-              method: r.method(),
+              method: r.method,
               headers,
               lookup: (_h, _o, cb) =>
                 cb(null, address, address.includes(":") ? 6 : 4),
@@ -123,29 +168,58 @@ export async function record(
               res.on("error", reject);
               res.on("end", () =>
                 resolve({
-                  status: res.statusCode,
-                  headers: {
-                    "content-type":
-                      res.headers["content-type"] || "application/octet-stream",
-                  },
+                  status: res.statusCode!,
+                  headers: res.headers,
                   body: Buffer.concat(chunks),
                 }),
               );
             },
           );
           req.on("error", reject);
-          req.end(r.postDataBuffer());
+          req.end(
+            r.postDataEntries?.every((e) => e.bytes)
+              ? Buffer.concat(
+                  r.postDataEntries.map((e) => Buffer.from(e.bytes!, "base64")),
+                )
+              : r.postData,
+          );
         });
-        if (response.status >= 300 && response.status < 400) {
-          blocked.add(u.hostname);
-          return await route.abort();
+        const { status, headers: received, body } = response;
+        const responseHeaders: { name: string; value: string }[] = [];
+        for (const name of [
+          "content-type",
+          "content-encoding",
+          "content-security-policy",
+          "access-control-allow-origin",
+        ]) {
+          const value = received[name];
+          if (typeof value === "string") responseHeaders.push({ name, value });
         }
-        await route.fulfill(response);
+        for (const value of received["set-cookie"] ?? [])
+          responseHeaders.push({
+            name: "Set-Cookie",
+            value: value.replace(/;\s*domain\s*=[^;]*/gi, ""),
+          });
+        if ([301, 302, 303, 307, 308].includes(status) && received.location) {
+          const next = new URL(received.location, u);
+          if (!allowed(next) || depth >= 5) {
+            blocked.add(next.hostname);
+            await abort();
+            return;
+          }
+          hops.set(requestId, depth);
+          responseHeaders.push({ name: "Location", value: next.href });
+        }
+        await cdp.send("Fetch.fulfillRequest", {
+          requestId,
+          responseCode: status,
+          responseHeaders,
+          body: body.toString("base64"),
+        });
       } catch {
-        await route.abort().catch(() => {});
+        await abort();
       }
     });
-    const page = await context.newPage();
     page.setDefaultTimeout(10000);
     await page.goto(startUrl, { timeout: 20000 });
     const shots: any[] = [],
